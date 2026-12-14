@@ -1,6 +1,13 @@
 # UltraPlan
 
-[![Latest release](https://img.shields.io/github/v/release/michael-berardi/ultraplan?label=release)](https://github.com/michael-berardi/ultraplan/releases/latest) [![MIT License](https://img.shields.io/github/license/michael-berardi/ultraplan)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/michael-berardi/ultraplan?style=flat-square&label=release)](https://github.com/michael-berardi/ultraplan/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![Node: 22.19+](https://img.shields.io/badge/node-22.19%2B-339933?style=flat-square&logo=node.js&logoColor=white)](package.json)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-555?style=flat-square)](package.json)
+
+**Your coding agent's plan, in local files you can read — one active task, honest blocked states.**
+
+[Install](#install) · [First plan](#first-plan) · [Commands and rules](#commands-and-rules) · [Agent integrations](#agent-integrations) · [Privacy](#privacy)
 
 Phased task tracking for coding agents and people reviewing their work.
 `ut-todo` keeps progress in local JSON and Markdown, outside the agent's
@@ -90,6 +97,8 @@ The final checklist is:
 Overall: 3/4 done.
 ```
 
+If UltraPlan kept your agent's work legible across long runs, starring the repo helps other developers find it. Rough edges → [open an issue](https://github.com/michael-berardi/ultraplan/issues).
+
 ## Commands and rules
 
 - `init 'Phase:task,task' ...` creates an ordered plan. Repeating the identical
@@ -172,5 +181,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
 [MIT license](LICENSE).
 
 ---
+
+**Works well with** [Steak Pi](https://github.com/michael-berardi/steak-pi) (Pi subagents & plans) · [USAP](https://github.com/michael-berardi/ultraterm-subagent-protocol) (subagent delegation) · [Gauss](https://github.com/michael-berardi/gauss) (minimal harness) · [All projects →](https://github.com/michael-berardi)
 
 Part of [Pareto Cybernetics](https://paretocybernetics.com/projects/ultraplan/): free, private, open-source tools for working with AI agents.
