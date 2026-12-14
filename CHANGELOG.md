@@ -3,6 +3,28 @@
 All notable changes to UltraPlan are documented here. The project uses
 [Semantic Versioning](https://semver.org/).
 
+## 0.6.0 — 2026-12-14
+
+Lazy-by-default zero-cost planning and collapsible pinned panel support.
+
+- **Pi extension (`pi/extension.ts`):** `createPlanExtension` now registers the
+  `todo` tool with `defaultActive: false` by default so trivial turns pay zero
+  tool-schema or prompt overhead. The tool activates automatically on
+  `session_start` when a saved plan exists, on `before_agent_start` when an
+  unfinished plan exists or the user prompt asks for planning or task tracking
+  (`shouldActivateTodoForPrompt`), or whenever the host activates it via
+  `setActiveTools` / `load_tools`. Pass `lazy: false` in `PlanExtensionDeps` or
+  set `ULTRAPLAN_LAZY_TODO=0` to restore eager startup activation.
+- **Collapsible pinned panel (`src/render.ts`):** `TodoPanelOptions` now
+  supports `collapsed?: boolean` to render a single-line compact summary header
+  (overall progress, blocked count, and active task) framed to viewport width.
+- **Integrations & docs:** documented lazy-by-default zero-cost loading across
+  Pi, Gauss, Steak Pi, Steak DSH, Claude Code, and `AGENTS.md` hosts; updated
+  the Claude Code skill and `AGENTS.md` snippet to skip tracking on trivial
+  one-step edits.
+- Bumped package, lockfile, Claude Code plugin metadata, and README pinned npm
+  example to `0.6.0`.
+
 ## 0.5.4 — 2026-11-27
 
 Privacy and local-data release on top of 0.5.2 (0.5.3 was never released).

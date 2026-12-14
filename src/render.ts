@@ -40,6 +40,8 @@ export interface TodoPanelTheme {
 export interface TodoPanelOptions {
   /** Maximum body rows before a `… n more rows` summary (frame rows excluded). */
   maxRows?: number;
+  /** Render a single-line compact summary (header + active task) instead of the full checklist. */
+  collapsed?: boolean;
 }
 
 export interface TodoPanelStats {
@@ -236,6 +238,37 @@ export function renderTodoPanelLines(
   const activePhase = activePhaseIndex(phases);
   const phaseCap = narrow ? PHASE_CAP_NARROW : PHASE_CAP;
   const taskCap = narrow ? TASK_CAP_NARROW : TASK_CAP;
+
+  const activeItem = phases
+    .flatMap((phase) => phase.items)
+    .find((item) => item.status === "in_progress");
+
+  if (options?.collapsed) {
+    const collapsedRow: Row = {
+      indent: 0,
+      wrap: false,
+      lead: [],
+      body: [
+        { text: "▸ TODO", tone: "accent", bold: true },
+        { text: ` ${stats.done}/${stats.total} done`, tone: "dim" },
+        ...(stats.blocked ? [{ text: ` · ${stats.blocked} blocked`, tone: "warning" as TodoTone }] : []),
+        ...(activeItem ? [{ text: ` · ${oneLine(activeItem.content)}`, tone: "text" as TodoTone }] : []),
+      ],
+    };
+    const body = paintRow(collapsedRow, inner, theme);
+    if (!framed) return body.map((line) => truncateToWidth(line, inner, "…"));
+    const border = (text: string) => (theme ? theme.fg("dim", text) : text);
+    const horizontal = "─".repeat(Math.max(0, width - 2));
+    const pad = (line: string) => {
+      const fitted = truncateToWidth(line, inner, "…");
+      return fitted + " ".repeat(Math.max(0, inner - visibleWidth(fitted)));
+    };
+    return [
+      border(`╭${horizontal}╮`),
+      ...body.map((line) => border("│ ") + pad(line) + border(" │")),
+      border(`╰${horizontal}╯`),
+    ];
+  }
 
   const rows: Row[] = [{
     indent: 0,

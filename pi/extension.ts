@@ -29,6 +29,38 @@ export type PlanPanelFactory = Extract<Parameters<ExtensionContext["ui"]["setWid
 export interface PlanExtensionDeps {
   setPinnedPanel(ctx: ExtensionContext, id: "todo", factory: PlanPanelFactory | undefined, signature?: string): void;
   canonicalSessionFile(file: string): string;
+  /**
+   * Keep the `todo` tool inactive at startup (`defaultActive: false`) so simple
+   * turns pay zero tool-schema or prompt overhead. Activates automatically when
+   * a session already has a plan, when the user prompt asks for planning/task
+   * tracking, or when the host activates `todo` via `setActiveTools` /
+   * `load_tools`. Defaults to `true`; set `false` or `ULTRAPLAN_LAZY_TODO=0` to
+   * activate eagerly.
+   */
+  lazy?: boolean;
+}
+
+const PLAN_INTENT_RE =
+  /\b(?:todo|to-do|ultraplan|ut-todo|checklist|phased\s+plan|make\s+a\s+plan|create\s+a\s+plan|plan\s+(?:out|the\s+work|this|these)|milestones?|track(?:ing)?\s+(?:tasks?|progress|steps?|phases?))\b/i;
+
+/** Returns true when a user prompt explicitly asks for planning or task tracking. */
+export function shouldActivateTodoForPrompt(prompt: string): boolean {
+  return typeof prompt === "string" && PLAN_INTENT_RE.test(prompt);
+}
+
+function isLazyEnabled(deps: PlanExtensionDeps): boolean {
+  if (deps.lazy === false) return false;
+  if (deps.lazy === true) return true;
+  const env = process.env.ULTRAPLAN_LAZY_TODO?.trim().toLowerCase();
+  if (env === "0" || env === "false" || env === "no" || env === "off") return false;
+  return true;
+}
+
+function activateTodoTool(pi: ExtensionAPI): void {
+  if (typeof pi.getActiveTools !== "function" || typeof pi.setActiveTools !== "function") return;
+  const active = pi.getActiveTools();
+  if (active.includes("todo")) return;
+  pi.setActiveTools([...active, "todo"]);
 }
 
 interface TodoOwner {
@@ -310,6 +342,7 @@ function clearPinnedTodo(ctx: ExtensionContext | undefined, deps: PlanExtensionD
 
 export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI) => void {
   return function steakPieExtension(pi: ExtensionAPI): void {
+  const lazy = isLazyEnabled(deps);
   let epoch = 0;
   let activeDir: string | undefined;
   let closed = false;
@@ -322,6 +355,7 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
   pi.registerTool({
     name: "todo",
     label: "Todo",
+    defaultActive: !lazy,
     description:
       "Phased task tracker. Use only when the operator asks for explicit " +
       "task tracking. Ops: init|start|done|drop|block|unblock|append|rm|view. For bulk start/done/drop/block/unblock/rm, pass items (task names or unique prefixes), without task or phase; the ordered batch is atomic. " +
@@ -373,14 +407,21 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
     },
   });
 
-  // Agent-facing maintenance: state the recording duties while an active plan
-  // exists, and stay silent when there is none. Chained systemPrompt mutation
-  // only — no extra turns, no messages, no auto-marking.
+  // Agent-facing maintenance: keep zero upfront cost when no plan exists and
+  // the prompt does not ask for planning. Activate the lazy `todo` tool only
+  // when an unfinished plan exists or the prompt asks for planning/tracking.
+  // Chained systemPrompt mutation only — no extra turns, no messages, no auto-marking.
   pi.on?.("before_agent_start", async (event, ctx) => {
     if (closed) return;
     const guidance = await loadGuidance(ctx, deps);
-    if (!guidance) return;
-    return { systemPrompt: `${event.systemPrompt}\n\n${guidance}` };
+    if (guidance) {
+      if (lazy) activateTodoTool(pi);
+      return { systemPrompt: `${event.systemPrompt}\n\n${guidance}` };
+    }
+    if (lazy && "prompt" in event && typeof event.prompt === "string" && shouldActivateTodoForPrompt(event.prompt)) {
+      activateTodoTool(pi);
+    }
+    return;
   });
 
   // Tree navigation stays inside one session file: re-publish the persisted plan
@@ -411,6 +452,7 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
       activeDir = owner.dir;
       const state = await loadState(owner.dir);
       guard(ctx, owner, capturedEpoch);
+      if (lazy && hasTodoPlan(state)) activateTodoTool(pi);
       publishPinnedTodo(ctx, state, deps);
     } catch {
       // An obsolete read must not clear a newer session's panel either.

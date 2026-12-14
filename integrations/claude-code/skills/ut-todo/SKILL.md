@@ -1,6 +1,6 @@
 ---
 name: ut-todo
-description: Durable phased task tracking for this project with the ut-todo CLI. Use for any work with more than a couple of steps, whenever the operator asks for a plan or task tracking, and across resume/compaction — load before planning multi-step work or when recording progress.
+description: Durable phased task tracking for this project with the ut-todo CLI. Skip for trivial one-step edits; load only for multi-step work, whenever the operator asks for a plan or task tracking, or across resume/compaction.
 ---
 
 # ut-todo — keep the plan, honestly

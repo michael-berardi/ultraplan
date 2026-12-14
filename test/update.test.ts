@@ -366,26 +366,26 @@ describe("install, rollback and debris", () => {
   it("installs a verified release, keeps one rollback copy, and --rollback from the new version restores it", async () => {
     const root = tempDir();
     const fixture = installFixture(root);
-    makeRelease(root, "0.6.0");
-    const server = await releaseServer(root, { current: { tag_name: "v0.6.0", body: "Notes for 0.6.0" } });
-    const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-0.6.0` });
+    makeRelease(root, "9.1.0");
+    const server = await releaseServer(root, { current: { tag_name: "v9.1.0", body: "Notes for 9.1.0" } });
+    const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-9.1.0` });
 
     const result = await cli(fixture.bin(CURRENT), ["update"], env);
     expect(result.stderr).toBe("");
-    expect(result.stdout).toContain(`ut-todo ${CURRENT} → 0.6.0\nNotes for 0.6.0\n`);
-    expect(result.stdout).toContain("installed ut-todo 0.6.0; it runs from your next command");
+    expect(result.stdout).toContain(`ut-todo ${CURRENT} → 9.1.0\nNotes for 9.1.0\n`);
+    expect(result.stdout).toContain("installed ut-todo 9.1.0; it runs from your next command");
     expect(result.status).toBe(0);
-    expect(readdirSync(fixture.app).sort()).toEqual(["release-0.6.0", "release-0.6.0.previous"]);
-    expect(readFileSync(fixture.shim, "utf8")).toContain("release-0.6.0/bin/ut-todo");
-    expect(readState(statePath(env)).rollback).toMatchObject({ version: "0.6.0", from: CURRENT });
+    expect(readdirSync(fixture.app).sort()).toEqual(["release-9.1.0", "release-9.1.0.previous"]);
+    expect(readFileSync(fixture.shim, "utf8")).toContain("release-9.1.0/bin/ut-todo");
+    expect(readState(statePath(env)).rollback).toMatchObject({ version: "9.1.0", from: CURRENT });
     expect(readdirSync(path.join(root, "tmp"))).toEqual([]); // CLI and installer temp folders are gone
     expect(readdirSync(path.join(root, "cache")).sort()).toEqual(["update.json"]);
 
-    const back = await cli(fixture.bin("0.6.0"), ["update", "--rollback"], env);
-    expect(back).toMatchObject({ status: 0, stdout: `restored ut-todo ${CURRENT}; 0.6.0 is skipped\n` });
+    const back = await cli(fixture.bin("9.1.0"), ["update", "--rollback"], env);
+    expect(back).toMatchObject({ status: 0, stdout: `restored ut-todo ${CURRENT}; 9.1.0 is skipped\n` });
     expect(readdirSync(fixture.app)).toEqual([`release-${CURRENT}`]);
     expect(readFileSync(fixture.shim, "utf8")).toContain(`release-${CURRENT}/bin/ut-todo`);
-    expect(readState(statePath(env))).toMatchObject({ skip: "0.6.0", rollback: undefined });
+    expect(readState(statePath(env))).toMatchObject({ skip: "9.1.0", rollback: undefined });
     const help = spawnSync(fixture.shim, ["--help"], { env, encoding: "utf8" });
     expect(help.stdout).toContain("ut-todo init");
   });
@@ -393,56 +393,56 @@ describe("install, rollback and debris", () => {
   it("drops the rollback copy after the new version runs once; a second update still keeps only one", async () => {
     const root = tempDir();
     const fixture = installFixture(root);
-    makeRelease(root, "0.6.0");
-    makeRelease(root, "0.7.0");
-    const record = { current: { tag_name: "v0.6.0" } as object | "fail" };
+    makeRelease(root, "9.1.0");
+    makeRelease(root, "9.2.0");
+    const record = { current: { tag_name: "v9.1.0" } as object | "fail" };
     const server = await releaseServer(root, record);
-    const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-0.6.0` });
+    const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-9.1.0` });
     expect((await cli(fixture.bin(CURRENT), ["update"], env)).status).toBe(0);
     const work = path.join(root, "work");
     mkdirSync(work);
-    expect((await cli(fixture.bin("0.6.0"), ["init", "Build:a"], env, work)).status).toBe(0);
-    expect(readdirSync(fixture.app)).toEqual(["release-0.6.0"]);
+    expect((await cli(fixture.bin("9.1.0"), ["init", "Build:a"], env, work)).status).toBe(0);
+    expect(readdirSync(fixture.app)).toEqual(["release-9.1.0"]);
     expect(readState(statePath(env)).rollback).toBeUndefined();
-    expect(await cli(fixture.bin("0.6.0"), ["update", "--rollback"], env)).toMatchObject({
+    expect(await cli(fixture.bin("9.1.0"), ["update", "--rollback"], env)).toMatchObject({
       status: 1, stderr: "ut-todo: no previous release is kept; nothing to roll back\n",
     });
 
-    record.current = { tag_name: "v0.7.0" };
-    const next = { ...env, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-0.7.0` };
-    expect((await cli(fixture.bin("0.6.0"), ["update"], next)).status).toBe(0);
-    expect(readdirSync(fixture.app).sort()).toEqual(["release-0.7.0", "release-0.7.0.previous"]);
+    record.current = { tag_name: "v9.2.0" };
+    const next = { ...env, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-9.2.0` };
+    expect((await cli(fixture.bin("9.1.0"), ["update"], next)).status).toBe(0);
+    expect(readdirSync(fixture.app).sort()).toEqual(["release-9.2.0", "release-9.2.0.previous"]);
   });
 
   it("the local-data sweep retires the rollback copy even when update.json was deleted", async () => {
     const root = tempDir();
     const fixture = installFixture(root);
-    makeRelease(root, "0.6.0");
-    const server = await releaseServer(root, { current: { tag_name: "v0.6.0" } });
-    const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-0.6.0` });
+    makeRelease(root, "9.1.0");
+    const server = await releaseServer(root, { current: { tag_name: "v9.1.0" } });
+    const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-9.1.0` });
     expect((await cli(fixture.bin(CURRENT), ["update"], env)).status).toBe(0);
-    expect(readdirSync(fixture.app).sort()).toEqual(["release-0.6.0", "release-0.6.0.previous"]);
+    expect(readdirSync(fixture.app).sort()).toEqual(["release-9.1.0", "release-9.1.0.previous"]);
     // Without the record the update module's own pruning has nothing to act on; only the sweep can retire the copy.
     rmSync(statePath(env));
     const work = path.join(root, "work");
     mkdirSync(work);
-    const optedOut = await cli(fixture.bin("0.6.0"), ["init", "Build:a"], { ...env, ULTRAPLAN_NO_LOCAL_CLEANUP: "1" }, work);
+    const optedOut = await cli(fixture.bin("9.1.0"), ["init", "Build:a"], { ...env, ULTRAPLAN_NO_LOCAL_CLEANUP: "1" }, work);
     expect(optedOut).toMatchObject({ status: 0, stderr: "" });
-    expect(readdirSync(fixture.app).sort()).toEqual(["release-0.6.0", "release-0.6.0.previous"]);
-    const swept = await cli(fixture.bin("0.6.0"), ["view"], env, work);
+    expect(readdirSync(fixture.app).sort()).toEqual(["release-9.1.0", "release-9.1.0.previous"]);
+    const swept = await cli(fixture.bin("9.1.0"), ["view"], env, work);
     expect(swept).toMatchObject({ status: 0, stderr: "" });
     expect(swept.stdout).toContain("1. Build (0/1)");
-    expect(readdirSync(fixture.app)).toEqual(["release-0.6.0"]);
-    expect(readFileSync(fixture.shim, "utf8")).toContain("release-0.6.0/bin/ut-todo");
+    expect(readdirSync(fixture.app)).toEqual(["release-9.1.0"]);
+    expect(readFileSync(fixture.shim, "utf8")).toContain("release-9.1.0/bin/ut-todo");
   });
 
   it("removes the rollback copy after 7 days even if the new version never ran", () => {
     const root = tempDir();
     const env = baseEnv(root);
-    const kept = path.join(root, "home", "app", "release-0.6.0.previous");
+    const kept = path.join(root, "home", "app", "release-9.1.0.previous");
     mkdirSync(kept, { recursive: true });
     const at = Date.now();
-    updateState(statePath(env), { rollback: { version: "0.6.0", from: "0.5.0", path: kept, at } });
+    updateState(statePath(env), { rollback: { version: "9.1.0", from: "0.5.0", path: kept, at } });
     pruneRollback({ env, current: "0.5.0", now: at + 6 * DAY_MS });
     expect(existsSync(kept)).toBe(true);
     pruneRollback({ env, current: "0.5.0", now: at + 7 * DAY_MS + 1 });
@@ -454,10 +454,10 @@ describe("install, rollback and debris", () => {
     for (const tampered of ["install.sh", "ultraplan.tar.gz"]) {
       const root = tempDir();
       const fixture = installFixture(root);
-      const assets = makeRelease(root, "0.6.0");
+      const assets = makeRelease(root, "9.1.0");
       writeFileSync(path.join(assets, tampered), "tampered\n");
-      const server = await releaseServer(root, { current: { tag_name: "v0.6.0" } });
-      const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-0.6.0` });
+      const server = await releaseServer(root, { current: { tag_name: "v9.1.0" } });
+      const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-9.1.0` });
       const shimBefore = readFileSync(fixture.shim, "utf8");
       const result = await cli(fixture.bin(CURRENT), ["update"], env);
       expect(result.status).toBe(1);
@@ -472,9 +472,9 @@ describe("install, rollback and debris", () => {
   it("on a terminal asks before installing, then asks once about automatic updates", async () => {
     const root = tempDir();
     const fixture = installFixture(root);
-    makeRelease(root, "0.6.0");
-    const server = await releaseServer(root, { current: { tag_name: "v0.6.0" } });
-    const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-0.6.0` });
+    makeRelease(root, "9.1.0");
+    const server = await releaseServer(root, { current: { tag_name: "v9.1.0" } });
+    const env = baseEnv(root, { UT_TODO_UPDATE_API: `${server.url}/api`, ULTRAPLAN_RELEASE_BASE: `${server.url}/assets-9.1.0` });
     const install = detectInstall({ root: path.join(fixture.app, `release-${CURRENT}`), env });
     expect(install.kind).toBe("script");
 
@@ -494,16 +494,16 @@ describe("install, rollback and debris", () => {
       return { stdin, stderr, stdout, asked: () => asked, out: () => out };
     };
 
-    const declined = terminal({ "Install 0.6.0 now? [Y/n]": "n\n" });
+    const declined = terminal({ "Install 9.1.0 now? [Y/n]": "n\n" });
     expect(await updateCommand([], { env, install, ...declined })).toBe(0);
     expect(declined.out()).toContain("not installed");
     expect(readdirSync(fixture.app)).toEqual([`release-${CURRENT}`]);
 
-    const accepted = terminal({ "Install 0.6.0 now? [Y/n]": "\n", "Install future updates automatically? [y/N]": "n\n" });
+    const accepted = terminal({ "Install 9.1.0 now? [Y/n]": "\n", "Install future updates automatically? [y/N]": "n\n" });
     expect(await updateCommand([], { env, install, ...accepted })).toBe(0);
     expect(accepted.asked()).toContain("Install future updates automatically? [y/N]");
     expect(readState(statePath(env))).toMatchObject({ auto: false, autoAsked: true });
-    expect(readdirSync(fixture.app).sort()).toEqual(["release-0.6.0", "release-0.6.0.previous"]);
+    expect(readdirSync(fixture.app).sort()).toEqual(["release-9.1.0", "release-9.1.0.previous"]);
   });
 
   it("names the right update for npm, dependency, source and unknown copies", () => {

@@ -197,12 +197,23 @@ describe("todo pinned panel renderer", () => {
   });
 
   it("renders the empty-after-reset plan as no panel and keeps the tool text separate", () => {
-    const state = applyOp(plan, { op: "done", phase: "Build" }).state;
+    const state = applyOp(structuredClone(plan), { op: "done", phase: "Build" }).state;
     const cleared = applyOp(state, { op: "rm", phase: "Build" }).state;
     expect(hasTodoPlan(cleared)).toBe(true);
     const emptied = applyOp(cleared, { op: "rm", phase: "Verify" }).state;
     const finalState = applyOp(emptied, { op: "rm", phase: "Kickoff" }).state;
     expect(hasTodoPlan(finalState)).toBe(false);
     expect(renderTodoPanelLines(finalState, 80)).toEqual([]);
+  });
+
+  it("renders a single-line compact summary when collapsed", () => {
+    const lines = renderTodoPanelLines(plan, 60, undefined, { collapsed: true });
+    expect(lines).toHaveLength(3); // top border, single summary row, bottom border
+    expect(plain(lines)).toContain("▸ TODO 2/6 done · 1 blocked · implement core");
+    expect(widths(lines).every((width) => width <= 60)).toBe(true);
+
+    const unframed = renderTodoPanelLines(plan, 20, undefined, { collapsed: true });
+    expect(unframed).toHaveLength(1);
+    expect(widths(unframed).every((width) => width <= 20)).toBe(true);
   });
 });

@@ -8,7 +8,8 @@ PATH (`npm install -g ultraplan` once published, or an alias to
 ```markdown
 ## Task tracking (ut-todo)
 
-Keep an explicit phased plan for multi-step work with `ut-todo`; it stores the
+Keep an explicit phased plan for multi-step work (or when asked to plan) with
+`ut-todo`, and skip it entirely on trivial single-step edits; it stores the
 plan under `.steak-pi/todo/` in this project and shares it with Steak Pi agents.
 
 - Plan first, phases in execution order:

@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createPlanExtension } from "../pi/extension.ts";
+import { createPlanExtension, shouldActivateTodoForPrompt } from "../pi/extension.ts";
 import { TodoError } from "../src/core.ts";
 
 /**
@@ -18,19 +18,28 @@ const SESSION_ID = "7c824aae-7b2e-4a3a-a9f0-06a190b1fbc8";
 const canonicalSessionFile = (file: string): string => file;
 const setPinnedPanel = vi.fn();
 
-function harness(cwd: string) {
-  let execute: ((...args: unknown[]) => Promise<any>) | undefined;
+function harness(cwd: string, options?: { lazy?: boolean; initialActiveTools?: string[] }) {
+  let registered: { execute: (...args: unknown[]) => Promise<any>; defaultActive?: boolean } | undefined;
   const handlers = new Map<string, (...args: unknown[]) => unknown>();
+  let activeTools = [...(options?.initialActiveTools ?? ["bash"])];
+  const setActiveTools = vi.fn((names: string[]) => {
+    activeTools = [...names];
+  });
   const pi = {
-    registerTool(tool: { execute: (...args: unknown[]) => Promise<any> }) {
-      execute = tool.execute;
+    registerTool(tool: { execute: (...args: unknown[]) => Promise<any>; defaultActive?: boolean }) {
+      registered = tool;
+      if (tool.defaultActive !== false && !activeTools.includes("todo")) {
+        activeTools = [...activeTools, "todo"];
+      }
     },
+    getActiveTools: () => [...activeTools],
+    setActiveTools,
     on(event: string, handler: (...args: unknown[]) => unknown) {
       handlers.set(event, handler);
     },
   } as unknown as ExtensionAPI;
-  createPlanExtension({ setPinnedPanel, canonicalSessionFile })(pi);
-  if (!execute) throw new Error("todo tool was not registered");
+  createPlanExtension({ setPinnedPanel, canonicalSessionFile, lazy: options?.lazy })(pi);
+  if (!registered) throw new Error("todo tool was not registered");
   const ctx = {
     cwd,
     ui: { setWidget: vi.fn() },
@@ -40,7 +49,10 @@ function harness(cwd: string) {
     },
   } as unknown as ExtensionContext;
   return {
-    call: (params: object) => execute!("call", params, undefined, undefined, ctx),
+    call: (params: object) => registered!.execute("call", params, undefined, undefined, ctx),
+    registered,
+    getActiveTools: () => [...activeTools],
+    setActiveTools,
     handlers,
     ctx,
   };
@@ -118,5 +130,65 @@ describe("ultraplan pi extension", () => {
     expect(JSON.parse(signature)).toEqual({
       phases: [{ name: "Build", items: [{ content: "implement", status: "in_progress" }] }],
     });
+  });
+
+  it("registers todo as lazy (defaultActive: false) by default with zero upfront prompt/tool cost", async () => {
+    const cwd = await tempDir();
+    const plan = harness(cwd);
+    expect(plan.registered.defaultActive).toBe(false);
+    expect(plan.getActiveTools()).toEqual(["bash"]);
+
+    const before = plan.handlers.get("before_agent_start")!;
+    const simple = await before({ messageType: "user", prompt: "fix the typo in README.md", systemPrompt: "BASE" }, plan.ctx);
+    expect(simple).toBeUndefined();
+    expect(plan.getActiveTools()).toEqual(["bash"]);
+    expect(plan.setActiveTools).not.toHaveBeenCalled();
+  });
+
+  it("activates todo on demand when the prompt asks for planning or tracking", async () => {
+    const cwd = await tempDir();
+    const plan = harness(cwd);
+    expect(shouldActivateTodoForPrompt("make a plan for refactoring auth")).toBe(true);
+    expect(shouldActivateTodoForPrompt("track progress across phases")).toBe(true);
+    expect(shouldActivateTodoForPrompt("fix a typo")).toBe(false);
+
+    const before = plan.handlers.get("before_agent_start")!;
+    const result = await before({ messageType: "user", prompt: "create a phased plan for this migration", systemPrompt: "BASE" }, plan.ctx);
+    expect(result).toBeUndefined();
+    expect(plan.getActiveTools()).toEqual(["bash", "todo"]);
+  });
+
+  it("activates todo on session_start and injects guidance on before_agent_start when a persisted plan exists", async () => {
+    const cwd = await tempDir();
+    const first = harness(cwd);
+    await first.call({ op: "init", list: [{ phase: "Build", items: ["implement"] }] });
+
+    const resumed = harness(cwd);
+    expect(resumed.getActiveTools()).toEqual(["bash"]);
+    await resumed.handlers.get("session_start")!({}, resumed.ctx);
+    expect(resumed.getActiveTools()).toEqual(["bash", "todo"]);
+
+    const before = await resumed.handlers.get("before_agent_start")!(
+      { messageType: "user", prompt: "continue", systemPrompt: "BASE" },
+      resumed.ctx,
+    ) as { systemPrompt?: string } | undefined;
+    expect(before?.systemPrompt).toContain("## Active todo plan");
+  });
+
+  it("supports eager opt-out via deps.lazy: false and ULTRAPLAN_LAZY_TODO=0", () => {
+    const eagerDep = harness(os.tmpdir(), { lazy: false });
+    expect(eagerDep.registered.defaultActive).toBe(true);
+    expect(eagerDep.getActiveTools()).toEqual(["bash", "todo"]);
+
+    const prev = process.env.ULTRAPLAN_LAZY_TODO;
+    try {
+      process.env.ULTRAPLAN_LAZY_TODO = "0";
+      const eagerEnv = harness(os.tmpdir());
+      expect(eagerEnv.registered.defaultActive).toBe(true);
+      expect(eagerEnv.getActiveTools()).toEqual(["bash", "todo"]);
+    } finally {
+      if (prev === undefined) delete process.env.ULTRAPLAN_LAZY_TODO;
+      else process.env.ULTRAPLAN_LAZY_TODO = prev;
+    }
   });
 });

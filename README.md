@@ -30,7 +30,7 @@ To inspect before running, download the script and read it first.
 With Node.js 22.19+ already installed, you can instead use npm:
 
 ```sh
-npm install --global github:michael-berardi/ultraplan#v0.5.4
+npm install --global github:michael-berardi/ultraplan#v0.6.0
 ```
 
 ### Updates
@@ -111,14 +111,26 @@ then reconcile unfinished and blocked tasks before reporting completion.
 
 ## Agent integrations
 
+Planning tools stay **lazy by default** (zero upfront tool-schema or prompt
+tokens on simple single-step turns; full functionality once activated):
+
+- **Pi:** [the extension](pi/extension.ts) provides the native `todo` tool and
+  collapsible pinned panel (`src/render.ts`). It registers `todo` with
+  `defaultActive: false` and activates it automatically when a session already
+  has a plan, when the user prompt asks for planning or task tracking, or when
+  the host activates it via `setActiveTools` / `load_tools` (pass
+  `lazy: false` or set `ULTRAPLAN_LAZY_TODO=0` to activate eagerly). Its state
+  machine, renderer and extension were extracted from the original host; the
+  shared store format is retained for compatibility.
+- **Gauss, Steak Pi, and Steak DSH:** built-in lazy tool loaders
+  (`load_tools` / `more_tools`) keep planning tools unloaded until requested or
+  needed, with zero upfront token cost (including mid-turn dynamic MCP
+  `tools/list_changed` refresh on ACP hosts).
 - **Claude Code:** load `integrations/claude-code/` with `claude --plugin-dir`.
-  The plugin supplies a planning skill and a CLI wrapper.
+  The plugin supplies a lazy-loaded planning skill and a CLI wrapper.
 - **Codex, Gemini CLI, OpenCode, Cursor:** copy the
   [AGENTS.md snippet](integrations/agents-md.md) into your project and put
   `ut-todo` on PATH.
-- **Pi:** [the extension](pi/extension.ts) provides the native `todo` tool and
-  pinned panel. Its state machine, renderer and extension were extracted from
-  the original host; the shared store format is retained for compatibility.
 - Other agents can use the CLI through a shell.
 
 ## Storage
