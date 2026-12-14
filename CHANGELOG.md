@@ -3,6 +3,28 @@
 All notable changes to UltraPlan are documented here. The project uses
 [Semantic Versioning](https://semver.org/).
 
+## 0.7.0 — 2026-12-14
+
+Pi runtime hardening for lazy-by-default activation (caught in real `AgentSession` end-to-end testing).
+
+- **Session-switch zero-cost reset (`pi/extension.ts`):** when `session_start`
+  switches to a fresh planless session (such as `/new`), `todo` is deactivated
+  again if it was lazily activated by the extension in an earlier session,
+  preserving zero upfront cost across sessions without clobbering explicit user
+  or host activation (`--tools todo`).
+- **`selectedTools` sync (`pi/extension.ts`):** `before_agent_start` now also
+  appends `"todo"` to `event.systemPromptOptions.selectedTools` when activating
+  lazily, keeping active tool schemas and system-prompt tool lists consistent
+  even when co-existing Pi extensions edit `selectedTools`.
+- **Broader intent matching & real Pi E2E coverage:** expanded
+  `shouldActivateTodoForPrompt` for natural planning phrasing (`write`/`draft`/
+  `build`/`outline` a plan, `task list`, `break ... into phases`, `track ...`)
+  with zero false positives on simple coding prompts, and added a real
+  `@earendil-works/pi-coding-agent` `createAgentSession` end-to-end test in
+  `test/extension.test.ts`.
+- Bumped package, lockfile, Claude Code plugin metadata, and README pinned npm
+  example to `0.7.0`.
+
 ## 0.6.0 — 2026-12-14
 
 Lazy-by-default zero-cost planning and collapsible pinned panel support.

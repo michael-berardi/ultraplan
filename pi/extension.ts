@@ -41,7 +41,7 @@ export interface PlanExtensionDeps {
 }
 
 const PLAN_INTENT_RE =
-  /\b(?:todo|to-do|ultraplan|ut-todo|checklist|phased\s+plan|make\s+a\s+plan|create\s+a\s+plan|plan\s+(?:out|the\s+work|this|these)|milestones?|track(?:ing)?\s+(?:tasks?|progress|steps?|phases?))\b/i;
+  /\b(?:todo|to-do|to\s+do\s+list|task\s+list|ultraplan|ut-todo|checklist|phased\s+plan|(?:make|create|write|draft|build|outline|keep|use)\s+(?:a\s+|an\s+)?(?:phased\s+)?plan|plan\s+(?:out|the\s+work|this|these)|break\s+(?:this|it|the\s+work)\s+into\s+phases|milestones?|track(?:ing)?\s+(?:(?:my|our|the|these|all|each)\s+)?(?:tasks?|progress|steps?|phases?|items?))\b/i;
 
 /** Returns true when a user prompt explicitly asks for planning or task tracking. */
 export function shouldActivateTodoForPrompt(prompt: string): boolean {
@@ -56,11 +56,27 @@ function isLazyEnabled(deps: PlanExtensionDeps): boolean {
   return true;
 }
 
-function activateTodoTool(pi: ExtensionAPI): void {
+function activateTodoTool(pi: ExtensionAPI): boolean {
+  if (typeof pi.getActiveTools !== "function" || typeof pi.setActiveTools !== "function") return false;
+  const active = pi.getActiveTools();
+  if (active.includes("todo")) return false;
+  pi.setActiveTools([...active, "todo"]);
+  return true;
+}
+
+function deactivateTodoTool(pi: ExtensionAPI): void {
   if (typeof pi.getActiveTools !== "function" || typeof pi.setActiveTools !== "function") return;
   const active = pi.getActiveTools();
-  if (active.includes("todo")) return;
-  pi.setActiveTools([...active, "todo"]);
+  if (!active.includes("todo")) return;
+  pi.setActiveTools(active.filter((name) => name !== "todo"));
+}
+
+function ensureSelectedToolsIncludesTodo(event: unknown): void {
+  if (!isRecord(event) || !isRecord(event.systemPromptOptions)) return;
+  const selected = event.systemPromptOptions.selectedTools;
+  if (Array.isArray(selected) && !selected.includes("todo")) {
+    selected.push("todo");
+  }
 }
 
 interface TodoOwner {
@@ -346,6 +362,7 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
   let epoch = 0;
   let activeDir: string | undefined;
   let closed = false;
+  let activatedByExtension = false;
   function guard(ctx: ExtensionContext, owner: TodoOwner, capturedEpoch: number): void {
     if (closed || epoch !== capturedEpoch || activeDir !== owner.dir || captureOwner(ctx, deps).dir !== owner.dir) {
       throw new TodoError("todo context no longer owns the active session");
@@ -415,11 +432,15 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
     if (closed) return;
     const guidance = await loadGuidance(ctx, deps);
     if (guidance) {
-      if (lazy) activateTodoTool(pi);
+      if (lazy) {
+        if (activateTodoTool(pi)) activatedByExtension = true;
+        ensureSelectedToolsIncludesTodo(event);
+      }
       return { systemPrompt: `${event.systemPrompt}\n\n${guidance}` };
     }
     if (lazy && "prompt" in event && typeof event.prompt === "string" && shouldActivateTodoForPrompt(event.prompt)) {
-      activateTodoTool(pi);
+      if (activateTodoTool(pi)) activatedByExtension = true;
+      ensureSelectedToolsIncludesTodo(event);
     }
     return;
   });
@@ -452,13 +473,24 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
       activeDir = owner.dir;
       const state = await loadState(owner.dir);
       guard(ctx, owner, capturedEpoch);
-      if (lazy && hasTodoPlan(state)) activateTodoTool(pi);
+      if (lazy) {
+        if (hasTodoPlan(state)) {
+          if (activateTodoTool(pi)) activatedByExtension = true;
+        } else if (activatedByExtension) {
+          deactivateTodoTool(pi);
+          activatedByExtension = false;
+        }
+      }
       publishPinnedTodo(ctx, state, deps);
     } catch {
       // An obsolete read must not clear a newer session's panel either.
       if (epoch !== capturedEpoch) return;
       if (owner) {
         try { guard(ctx, owner, capturedEpoch); } catch { return; }
+      }
+      if (lazy && activatedByExtension) {
+        deactivateTodoTool(pi);
+        activatedByExtension = false;
       }
       clearPinnedTodo(ctx, deps);
     }

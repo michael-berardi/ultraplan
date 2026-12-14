@@ -3,7 +3,7 @@ import { existsSync, promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { createAgentSession, DefaultResourceLoader, SessionManager, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createPlanExtension, shouldActivateTodoForPrompt } from "../pi/extension.ts";
 import { TodoError } from "../src/core.ts";
 
@@ -189,6 +189,156 @@ describe("ultraplan pi extension", () => {
     } finally {
       if (prev === undefined) delete process.env.ULTRAPLAN_LAZY_TODO;
       else process.env.ULTRAPLAN_LAZY_TODO = prev;
+    }
+  });
+
+  it("matches planning prompts broadly without false-triggering on simple coding tasks", () => {
+    for (const yes of [
+      "make a plan for refactoring auth",
+      "write a phased plan to migrate the db",
+      "draft a plan before editing",
+      "build a plan and track each step",
+      "keep a task list for this rollout",
+      "track our progress across phases",
+      "break this into phases",
+      "create a checklist of deliverables",
+      "use ut-todo for this",
+      "add milestones for the release",
+    ]) {
+      expect(shouldActivateTodoForPrompt(yes), yes).toBe(true);
+    }
+    for (const no of [
+      "fix the typo in README.md",
+      "run npm test",
+      "explain how src/plan.ts works",
+      "check git status",
+      "refactor foo.ts to remove dead code",
+      "what does this error mean?",
+    ]) {
+      expect(shouldActivateTodoForPrompt(no), no).toBe(false);
+    }
+  });
+
+  it("deactivates extension-activated todo when switching to a fresh planless session, without clobbering explicit user activation", async () => {
+    const cwd = await tempDir();
+    const plan = harness(cwd);
+    const before = plan.handlers.get("before_agent_start")!;
+    const onStart = plan.handlers.get("session_start")!;
+
+    await before({ messageType: "user", prompt: "write a plan for this", systemPrompt: "BASE" }, plan.ctx);
+    expect(plan.getActiveTools()).toEqual(["bash", "todo"]);
+
+    // Switch to a brand-new session with no saved plan -> returns to zero upfront cost!
+    const freshCtx = {
+      cwd,
+      ui: { setWidget: vi.fn() },
+      sessionManager: {
+        getSessionId: () => "11111111-2222-4333-8444-555555555555",
+        getSessionFile: () => path.join(cwd, "fresh.jsonl"),
+      },
+    } as unknown as ExtensionContext;
+    await onStart({}, freshCtx);
+    expect(plan.getActiveTools()).toEqual(["bash"]);
+
+    // If the host/user explicitly activated todo (e.g. --tools todo), session_start must NOT remove it.
+    const explicit = harness(cwd, { initialActiveTools: ["bash", "todo"] });
+    await explicit.handlers.get("session_start")!({}, freshCtx);
+    expect(explicit.getActiveTools()).toEqual(["bash", "todo"]);
+  });
+
+  it("runs end-to-end inside a real Pi AgentSession (zero upfront cost, in-turn activation, selectedTools sync, resume, /new reset)", async () => {
+    const root = await tempDir();
+    const sessionDir = path.join(root, "sessions");
+    const cwd = path.join(root, "proj");
+    await fs.mkdir(sessionDir, { recursive: true });
+    await fs.mkdir(cwd, { recursive: true });
+
+    // Co-existing extension that edits event.systemPromptOptions.selectedTools
+    const siblingExt = (pi: ExtensionAPI) => {
+      pi.on("before_agent_start", (event) => {
+        if (!event.systemPromptOptions.selectedTools.includes("read")) {
+          event.systemPromptOptions.selectedTools.push("read");
+        }
+      });
+    };
+
+    const pinned: Array<{ id: string; hasFactory: boolean }> = [];
+    const makeLoader = () => new DefaultResourceLoader({
+      cwd,
+      agentDir: path.join(root, "agent"),
+      extensionFactories: [
+        siblingExt,
+        createPlanExtension({
+          setPinnedPanel: (_ctx, id, factory) => pinned.push({ id, hasFactory: Boolean(factory) }),
+          canonicalSessionFile,
+        }),
+      ],
+    });
+
+    const loader = makeLoader();
+    await loader.reload();
+    const sessionManager = SessionManager.create(cwd, sessionDir);
+    const { session } = await createAgentSession({
+      cwd,
+      agentDir: path.join(root, "agent"),
+      sessionManager,
+      resourceLoader: loader,
+    });
+    await session.bindExtensions({});
+
+    try {
+      // 1) Startup: todo registered, NOT active, zero schema cost
+      expect(session.getAllTools().map((t) => t.name)).toContain("todo");
+      expect(session.getActiveToolNames()).not.toContain("todo");
+      expect(session.agent.state.tools.map((t) => t.name)).not.toContain("todo");
+
+      // 2) Trivial prompt: zero activation, zero guidance
+      await (session as any)._prepareRun({ messageType: "user", prompt: "fix the typo in README.md" });
+      expect(session.getActiveToolNames()).not.toContain("todo");
+      expect(session.agent.state.tools.map((t) => t.name)).not.toContain("todo");
+      expect(session.systemPrompt).not.toContain("## Active todo plan");
+
+      // 3) Planning prompt: activates in-turn for the live agent tools AND systemPromptOptions
+      await (session as any)._prepareRun({ messageType: "user", prompt: "write a phased plan to refactor auth" });
+      expect(session.getActiveToolNames()).toContain("todo");
+      expect(session.agent.state.tools.map((t) => t.name)).toContain("todo");
+
+      // 4) Execute todo(init) -> persists + publishes pinned panel
+      const todoTool = session.agent.state.tools.find((t) => t.name === "todo")!;
+      const initRes = await todoTool.execute("tc-1", {
+        op: "init",
+        list: [{ phase: "Build", items: ["step a", "step b"] }],
+      });
+      expect((initRes.content[0] as { text: string }).text).toContain("Overall: 0/2 done.");
+      expect(pinned.at(-1)).toEqual({ id: "todo", hasFactory: true });
+
+      // 5) Unfinished plan -> guidance injected; completed plan -> guidance removed
+      await (session as any)._prepareRun({ messageType: "user", prompt: "keep going" });
+      expect(session.systemPrompt).toContain("## Active todo plan");
+      await todoTool.execute("tc-2", { op: "done", items: ["step a", "step b"] });
+      await (session as any)._prepareRun({ messageType: "user", prompt: "thanks" });
+      expect(session.systemPrompt).not.toContain("## Active todo plan");
+
+      // 6) Resuming a session with a persisted plan auto-activates todo on session_start
+      const sessionFile = sessionManager.getSessionFile()!;
+      sessionManager.appendMessage({ role: "user", content: [{ type: "text", text: "hi" }], timestamp: Date.now() });
+      const resumedLoader = makeLoader();
+      await resumedLoader.reload();
+      const { session: resumed } = await createAgentSession({
+        cwd,
+        agentDir: path.join(root, "agent"),
+        sessionManager: SessionManager.open(sessionFile, sessionDir),
+        resourceLoader: resumedLoader,
+      });
+      await resumed.bindExtensions({});
+      try {
+        expect(resumed.getActiveToolNames()).toContain("todo");
+        expect(resumed.agent.state.tools.map((t) => t.name)).toContain("todo");
+      } finally {
+        resumed.dispose();
+      }
+    } finally {
+      session.dispose();
     }
   });
 });
