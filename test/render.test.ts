@@ -216,4 +216,35 @@ describe("todo pinned panel renderer", () => {
     expect(unframed).toHaveLength(1);
     expect(widths(unframed).every((width) => width <= 20)).toBe(true);
   });
+
+  it("supports expanded view and click-to-toggle via handleMouse", () => {
+    const toggled: boolean[] = [];
+    const component = createTodoPanel(plan, undefined, {
+      clickToToggle: true,
+      onToggle: (next) => toggled.push(next),
+    });
+
+    const bounded = plain(component.render(70));
+    expect(bounded).toContain("click to expand");
+    expect(bounded).not.toContain("1. Kickoff");
+
+    const res1 = component.handleMouse?.({ type: "click", button: "left", x: 5, y: 1, screenX: 5, screenY: 1, width: 70, height: 10, shift: false, alt: false, ctrl: false });
+    expect(res1).toEqual({ handled: true });
+    expect(toggled).toEqual([true]);
+
+    const expanded = plain(component.render(70));
+    expect(expanded).toContain("click to collapse");
+    expect(expanded).toContain("1. Kickoff");
+    expect(expanded).toContain("3. Verify");
+
+    component.handleMouse?.({ type: "click", button: "left", x: 5, y: 1, screenX: 5, screenY: 1, width: 70, height: 12, shift: false, alt: false, ctrl: false });
+    expect(toggled).toEqual([true, false]);
+    expect(plain(component.render(70))).not.toContain("1. Kickoff");
+  });
+
+  it("never truncates the click hint mid-word at narrow widths", () => {
+    const lines = renderTodoPanelLines(plan, 34, undefined, { clickToToggle: true });
+    expect(plain(lines)).not.toContain("clic…");
+    expect(widths(lines).every((w) => w <= 34)).toBe(true);
+  });
 });

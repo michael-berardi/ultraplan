@@ -331,14 +331,28 @@ async function loadGuidance(ctx: ExtensionContext, deps: PlanExtensionDeps): Pro
  * `ui.setWidget` directly for the todo panel. UI observation must never fail a
  * todo operation, and an absent/partial UI context (RPC, print, tests) is fine.
  */
-function publishPinnedTodo(ctx: ExtensionContext | undefined, state: TodoState, deps: PlanExtensionDeps): void {
+function publishPinnedTodo(
+  ctx: ExtensionContext | undefined,
+  state: TodoState,
+  deps: PlanExtensionDeps,
+  expandedState?: { expanded: boolean },
+): void {
   const ui = ctx?.ui;
   if (!ctx || !ui || typeof ui.setWidget !== "function") return;
   try {
     deps.setPinnedPanel(
       ctx,
       "todo",
-      hasTodoPlan(state) ? (_tui, theme) => createTodoPanel(state, theme) : undefined,
+      hasTodoPlan(state)
+        ? (tui, theme) => createTodoPanel(state, theme, {
+            expanded: expandedState?.expanded === true,
+            clickToToggle: true,
+            onToggle: (next) => {
+              if (expandedState) expandedState.expanded = next;
+              tui.requestRender?.();
+            },
+          })
+        : undefined,
       JSON.stringify(state),
     );
   } catch {
@@ -363,6 +377,7 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
   let activeDir: string | undefined;
   let closed = false;
   let activatedByExtension = false;
+  const expandedState = { expanded: false };
   function guard(ctx: ExtensionContext, owner: TodoOwner, capturedEpoch: number): void {
     if (closed || epoch !== capturedEpoch || activeDir !== owner.dir || captureOwner(ctx, deps).dir !== owner.dir) {
       throw new TodoError("todo context no longer owns the active session");
@@ -392,7 +407,7 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
           const state = await loadState(owner.dir);
           check();
           if (op.op === "view") {
-            publishPinnedTodo(ctx, state, deps);
+            publishPinnedTodo(ctx, state, deps, expandedState);
             check();
             return {
               content: [{ type: "text" as const, text: render(state) }],
@@ -409,7 +424,8 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
           check();
           await persist(owner.dir, next.state, next.output, check);
           check();
-          publishPinnedTodo(ctx, next.state, deps);
+          if (op.op === "init") expandedState.expanded = false;
+          publishPinnedTodo(ctx, next.state, deps, expandedState);
           check();
           return {
             content: [{ type: "text" as const, text: next.output }],
@@ -455,7 +471,7 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
     try {
       const state = await loadState(owner.dir);
       if (closed || epoch !== capturedEpoch || activeDir !== owner.dir) return;
-      publishPinnedTodo(ctx, state, deps);
+      publishPinnedTodo(ctx, state, deps, expandedState);
     } catch {
       // A read failure leaves the existing panel alone; the tool result owns truth.
     }
@@ -467,6 +483,7 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
     const capturedEpoch = ++epoch;
     activeDir = undefined;
     closed = false;
+    expandedState.expanded = false;
     let owner: TodoOwner | undefined;
     try {
       owner = captureOwner(ctx, deps);
@@ -481,7 +498,7 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
           activatedByExtension = false;
         }
       }
-      publishPinnedTodo(ctx, state, deps);
+      publishPinnedTodo(ctx, state, deps, expandedState);
     } catch {
       // An obsolete read must not clear a newer session's panel either.
       if (epoch !== capturedEpoch) return;
@@ -503,6 +520,7 @@ export function createPlanExtension(deps: PlanExtensionDeps): (pi: ExtensionAPI)
     }
     ++epoch;
     closed = true;
+    expandedState.expanded = false;
     clearPinnedTodo(ctx, deps);
   };
   pi.on?.("session_shutdown", close);

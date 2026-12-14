@@ -3,6 +3,14 @@
 All notable changes to UltraPlan are documented here. The project uses
 [Semantic Versioning](https://semver.org/).
 
+## 0.7.1 — 2026-12-14
+
+Pinned TUI panel parity and interactive click-to-expand/collapse support.
+
+- **Click-to-expand / click-to-collapse pinned panel (`src/render.ts`, `pi/extension.ts`):** added `expanded`, `clickToToggle`, `onToggle`, and `handleMouse` left-click toggling to `createTodoPanel` and wired `expandedState` across Pi tool updates and session lifecycle transitions.
+- **Narrow wrapping & phase-selection hardening (`src/render.ts`):** enforced `MIN_WRAP_WIDTH = 8` and per-line width clamping on wrapped task rows, skipped trailing empty phases in `activePhaseIndex`, and ensured narrow headers never truncate the click hint mid-word.
+- Bumped package, lockfile, Claude Code plugin metadata, and README pinned npm example to `0.7.1`.
+
 ## 0.7.0 — 2026-12-14
 
 Pi runtime hardening for lazy-by-default activation (caught in real `AgentSession` end-to-end testing).

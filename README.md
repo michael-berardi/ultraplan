@@ -37,7 +37,7 @@ To inspect before running, download the script and read it first.
 With Node.js 22.19+ already installed, you can instead use npm:
 
 ```sh
-npm install --global github:michael-berardi/ultraplan#v0.7.0
+npm install --global github:michael-berardi/ultraplan#v0.7.1
 ```
 
 ### Updates
@@ -182,6 +182,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
 
 ---
 
-**Works well with** [Steak Pi](https://github.com/michael-berardi/steak-pi) (Pi subagents & plans) · [USAP](https://github.com/michael-berardi/ultraterm-subagent-protocol) (subagent delegation) · [Gauss](https://github.com/michael-berardi/gauss) (minimal harness) · [All projects →](https://github.com/michael-berardi)
+**Works well with** [Steak Pi](https://github.com/michael-berardi/steak-pi) (Pi subagents & plans) · [USAP](https://github.com/michael-berardi/ultraterm-subagent-protocol) (subagent delegation) · [Gauss](https://github.com/michael-berardi/gauss) (minimal harness) · [All projects →](https://paretocybernetics.com/projects/)
 
 Part of [Pareto Cybernetics](https://paretocybernetics.com/projects/ultraplan/): free, private, open-source tools for working with AI agents.

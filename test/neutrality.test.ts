@@ -52,7 +52,7 @@ function privateTerms(file = process.env.OSS_PRIVATE_TERMS ?? path.join(homedir(
 
 // Only public repository coordinates are exempt, never a whole line or person.
 // Badge URLs use the same repository coordinates but a different host.
-const PUBLIC_REPOS = "ultraplan|steak-pi|carl|carapace|champollion|codex-on-claude-code|concept|goodnight|openmail|overseer-browser|paretobench|retex|rusty-mirror|skribi|smart-build|steak-dsh|TrimReaper|ultra-media-remote|ultracompress|ultralink|ultraterm-computer-use|ultraterm-protocol|ultraterm-subagent-protocol|ultravox";
+const PUBLIC_REPOS = "ultraplan|steak-pi|carl|gauss|carapace|champollion|codex-on-claude-code|concept|goodnight|openmail|overseer-browser|paretobench|retex|rusty-mirror|skribi|smart-build|steak-dsh|TrimReaper|ultra-media-remote|ultracompress|ultralink|ultraterm-computer-use|ultraterm-protocol|ultraterm-subagent-protocol|ultravox";
 const PUBLIC_COORDINATES = new RegExp(
   `(?<![\\w./@-])(?:https://github\\.com/|github:|https://img\\.shields\\.io/github/(?:v/release|license)/)michael-berardi/(?:${PUBLIC_REPOS})(?=\\.git(?:$|[\\s/#?"')\\]])|$|[\\s/#?"')\\]])`,
   "g",
