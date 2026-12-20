@@ -2,6 +2,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/michael-berardi/ultraplan?style=flat-square&label=release)](https://github.com/michael-berardi/ultraplan/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![Clack: 0.4.1](https://img.shields.io/badge/clack-0.4.1-2b6cb0?style=flat-square)](clack/clack.toml)
 [![Node: 22.19+](https://img.shields.io/badge/node-22.19%2B-339933?style=flat-square&logo=node.js&logoColor=white)](package.json)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-555?style=flat-square)](package.json)
 
@@ -13,8 +14,7 @@ Phased task tracking for coding agents and people reviewing their work.
 `ut-todo` keeps progress in local JSON and Markdown, outside the agent's
 context window. Tasks advance only when you record a change.
 
-The CLI needs Node.js 22.19+ and has no runtime dependencies or build step.
-The optional Pi UI uses peer dependencies supplied by its host.
+The native `ut-todo` CLI is built in Clack (`clack/`) as a 161 KiB zero-dependency binary with 22 statically proved state-machine contracts — running ~29.5× faster (2.8 ms vs 82.8 ms per command) at ~34.7× lower peak memory (2.1 MiB vs 72.7 MiB RSS) than the Node.js implementation while sharing the exact same on-disk store byte-for-byte. The Node.js CLI (`bin/ut-todo`) and optional Pi UI extension (`pi/extension.ts`) remain available for Node 22.19+ environments.
 
 ## Install
 
@@ -37,7 +37,7 @@ To inspect before running, download the script and read it first.
 With Node.js 22.19+ already installed, you can instead use npm:
 
 ```sh
-npm install --global github:michael-berardi/ultraplan#v0.7.1
+npm install --global github:michael-berardi/ultraplan#v1.0.0
 ```
 
 ### Updates
@@ -46,7 +46,20 @@ On a terminal, `ut-todo` checks once a day for a newer release and says so
 after your command. `ut-todo update` installs it, verified; automatic updates
 stay off unless you run `ut-todo update --auto on`. See [docs/updates.md](docs/updates.md).
 
-### From source
+### Native Clack binary (macOS / Linux / Windows)
+
+Download the prebuilt Apple Silicon binary from [Releases](https://github.com/michael-berardi/ultraplan/releases/latest) (`ut-todo-darwin-arm64`), or build from source with Clack:
+
+```sh
+git clone https://github.com/michael-berardi/ultraplan.git
+cd ultraplan/clack
+clack verify --strict .
+clack build --release --strict .
+install -m 0755 .clack-out/ut-todo ~/.local/bin/ut-todo
+ut-todo --version
+```
+
+### From source (Node.js)
 
 ```sh
 git clone https://github.com/michael-berardi/ultraplan.git

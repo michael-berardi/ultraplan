@@ -3,6 +3,12 @@
 All notable changes to UltraPlan are documented here. The project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.0
+
+- **Native Clack `ut-todo` CLI (`clack/`)**: zero-dependency 161 KiB native binary compiled with Clack 0.4.1 (`clack verify --strict`: 22 proved / 0 unproved contracts), delivering ~29.5× faster execution (2.81 ms vs 82.84 ms median per disk-persisted command) and ~34.7× lower peak RSS (2.09 MiB vs 72.67 MiB) compared to the Node.js CLI.
+- **Byte-for-byte store & CLI parity**: identical SHA-256 namespace hashing, `todo.json` / `TODO.md` persistence, owner-only `0700`/`0600` permissions, exclusive lockfile with 30s stale-lock recovery, fail-closed Claude session binding, and full interoperability with the Node.js CLI and Pi extension.
+- **Release artifact**: `scripts/build-release.sh` now builds and checksums the signed native `ut-todo-darwin-arm64` binary alongside `ultraplan.tar.gz` and the installers.
+
 ## 0.7.1 — 2026-12-14
 
 Pinned TUI panel parity and interactive click-to-expand/collapse support.

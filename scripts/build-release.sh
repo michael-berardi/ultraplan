@@ -1,8 +1,9 @@
 #!/bin/sh
 # Builds the download assets for the current commit into <out> (default dist/release):
-#   ultraplan.tar.gz   the npm pack file set (zero runtime dependencies), repacked deterministically
-#   install.sh, install.ps1   the installers
-#   SHA256SUMS         checksums of the three files above
+#   ultraplan.tar.gz        the npm pack file set (zero runtime dependencies), repacked deterministically
+#   ut-todo-darwin-arm64    signed native Clack binary (when built with clack on macOS arm64)
+#   install.sh, install.ps1 the installers
+#   SHA256SUMS              checksums of the release files above
 # Usage: scripts/build-release.sh [out-dir]   (run from a clean checkout of the release tag; needs npm)
 set -eu
 cd "$(dirname "$0")/.."
@@ -12,14 +13,11 @@ command -v npm >/dev/null 2>&1 || { echo "build-release: needs npm (ships with N
 commit=$(git rev-parse HEAD)
 rm -rf "$OUT"; mkdir -p "$OUT"
 stage=$(mktemp -d "${TMPDIR:-/tmp}/ultraplan-build.XXXXXX"); trap 'rm -rf "$stage"' EXIT
-# npm pack decides the file set (package.json "files"); repack it with fixed owners and times so the
-# archive is byte-for-byte reproducible for the same commit.
 npm pack --pack-destination "$stage" --loglevel=error >/dev/null
 set -- "$stage"/ultraplan-*.tgz
 [ -f "$1" ] || { echo "build-release: npm pack produced no archive" >&2; exit 1; }
 mkdir "$stage/unpack"
 tar -xzf "$1" -C "$stage/unpack"
-# npm pack fixes file times but not directory times; pin everything to the epoch (UTC) so the tar is reproducible.
 TZ=UTC find "$stage/unpack" -exec touch -t 197001010000.00 {} +
 ( cd "$stage/unpack" && find package | LC_ALL=C sort > "$stage/list" )
 if tar --version 2>/dev/null | grep -qi gnu; then
@@ -27,8 +25,23 @@ if tar --version 2>/dev/null | grep -qi gnu; then
 else
   COPYFILE_DISABLE=1 tar -C "$stage/unpack" --uid 0 --gid 0 --uname root --gname root --no-xattrs --no-recursion -cf "$stage/plain.tar" -T "$stage/list"
 fi
-# gzip -n: no name, no timestamp in the gzip header, so the archive is byte-for-byte reproducible.
 gzip -n -c "$stage/plain.tar" > "$OUT/ultraplan.tar.gz"
 cp scripts/install.sh scripts/install.ps1 "$OUT/"
-( cd "$OUT" && if command -v sha256sum >/dev/null 2>&1; then sha256sum ultraplan.tar.gz install.sh install.ps1; else shasum -a 256 ultraplan.tar.gz install.sh install.ps1; fi > SHA256SUMS )
+
+ASSETS="ultraplan.tar.gz install.sh install.ps1"
+if command -v clack >/dev/null 2>&1 && [ -f clack/clack.toml ]; then
+  os=$(uname -s | tr '[:upper:]' '[:lower:]')
+  arch=$(uname -m)
+  [ "$arch" = "x86_64" ] && arch="amd64"
+  bin_name="ut-todo-${os}-${arch}"
+  ( cd clack && clack verify --strict . && clack build --release --strict . )
+  cp clack/.clack-out/ut-todo "$OUT/$bin_name"
+  chmod 0755 "$OUT/$bin_name"
+  if [ "$os" = "darwin" ] && [ -n "${CODESIGN_IDENTITY:-}" ]; then
+    codesign --force --options runtime --timestamp --sign "$CODESIGN_IDENTITY" "$OUT/$bin_name"
+  fi
+  ASSETS="$ASSETS $bin_name"
+fi
+
+( cd "$OUT" && if command -v sha256sum >/dev/null 2>&1; then sha256sum $ASSETS; else shasum -a 256 $ASSETS; fi > SHA256SUMS )
 echo "built $OUT for $commit"; ls -l "$OUT"
