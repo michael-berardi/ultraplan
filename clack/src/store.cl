@@ -121,6 +121,7 @@ pub fn resolve_store_dir(explicit_session: String, explicit_cwd: String) -> Json
     out.set("ok", j::flag(true));
     let mut cwd = explicit_cwd.trim();
     if cwd == "" { cwd = std::env::current_dir(); }
+    else if std::fs::is_dir(cwd.clone()) { cwd = std::fs::canonicalize(cwd); }
     let mut session_name = explicit_session;
     if session_name == "" { session_name = j::env("UT_TODO_SESSION"); }
     let mut sf = cwd.clone();

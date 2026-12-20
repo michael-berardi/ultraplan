@@ -1,4 +1,4 @@
-pub fn version() -> String { "1.0.0" }
+pub fn version() -> String { "1.0.1" }
 pub fn obj() -> Json { std::Json::object() }
 pub fn arr() -> Json { std::Json::array() }
 pub fn strval(s: String) -> Json { std::Json::str(s) }

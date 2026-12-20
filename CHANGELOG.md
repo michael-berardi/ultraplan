@@ -3,6 +3,10 @@
 All notable changes to UltraPlan are documented here. The project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.1
+
+- **Lock ownership & input hardening (Clack audit follow-up)**: `ut_unlock` now verifies owner PID before unlinking `.lock`, relative `--cwd` paths are canonicalized to match absolute namespace hashes, and JSON `append` strictly validates all-or-nothing non-empty string items.
+
 ## 1.0.0
 
 - **Native Clack `ut-todo` CLI (`clack/`)**: zero-dependency 161 KiB native binary compiled with Clack 0.4.1 (`clack verify --strict`: 22 proved / 0 unproved contracts), delivering ~29.5× faster execution (2.81 ms vs 82.84 ms median per disk-persisted command) and ~34.7× lower peak RSS (2.09 MiB vs 72.67 MiB) compared to the Node.js CLI.

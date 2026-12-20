@@ -43,6 +43,7 @@ int32_t ut_chmod_path(ClackString path, int32_t mode) {
 }
 
 // Acquire exclusive lockfile atomically with stale-lock recovery (> stale_ms old).
+// Records owner PID inside lockfile so ut_unlock only unlinks locks owned by this process.
 // Returns 1 if acquired, 0 if held by a fresh writer, -1 on unexpected error.
 int32_t ut_try_lock(ClackString path, int64_t stale_ms) {
     char buf[1024];
@@ -67,8 +68,12 @@ int32_t ut_try_lock(ClackString path, int64_t stale_ms) {
         int64_t now_s = (int64_t)time(NULL);
         int64_t age_ms = (now_s - (int64_t)st.st_mtime) * 1000;
         if (age_ms > stale_ms) {
-            if (S_ISDIR(st.st_mode)) (void)rmdir(p);
-            else (void)unlink(p);
+            // Re-verify mtime/inode before breaking stale lock
+            struct stat st2;
+            if (stat(p, &st2) == 0 && st2.st_ino == st.st_ino && st2.st_mtime == st.st_mtime) {
+                if (S_ISDIR(st2.st_mode)) (void)rmdir(p);
+                else (void)unlink(p);
+            }
         }
     }
     if (p != buf) free(p);
@@ -79,6 +84,18 @@ void ut_unlock(ClackString path) {
     char buf[1024];
     char *p = clack_cstr(path, buf, sizeof(buf));
     if (!p) return;
-    (void)unlink(p);
+    int fd = open(p, O_RDONLY);
+    if (fd >= 0) {
+        char own[32];
+        ssize_t n = read(fd, own, sizeof(own) - 1);
+        close(fd);
+        if (n > 0) {
+            own[n] = '\0';
+            long owner_pid = strtol(own, NULL, 10);
+            if (owner_pid == (long)getpid()) {
+                (void)unlink(p);
+            }
+        }
+    }
     if (p != buf) free(p);
 }

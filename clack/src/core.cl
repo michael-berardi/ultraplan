@@ -495,12 +495,13 @@ fn apply_append(state: &Json, phase_name: String, items_arg: Json) -> Json {
             let mut k: usize = 0;
             while k < items_arg.len() {
                 let raw = j::item(&items_arg, k);
-                if raw.is_str() {
-                    let it = j::obj();
-                    j::put(&it, "content", raw.as_str());
-                    j::put(&it, "status", "pending");
-                    items.push(it);
+                if !raw.is_str() || raw.as_str().trim() == "" {
+                    return err_res("append items must be non-empty strings");
                 }
+                let it = j::obj();
+                j::put(&it, "content", raw.as_str().trim());
+                j::put(&it, "status", "pending");
+                items.push(it);
                 k = k + 1;
             }
             ph.set("items", items);
