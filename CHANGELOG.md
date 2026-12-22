@@ -3,6 +3,12 @@
 All notable changes to UltraPlan are documented here. The project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.4 - 2026-12-21
+
+- **The install command works again**: the releases 1.0.2 and 1.0.3 were published without `install.sh`, so the command in the README answered 404. `scripts/build-release.sh` now installs from the finished release folder before it can be published.
+- **macOS 14 and later**: the native `ut-todo` was built for macOS 27 only and is now built for macOS 14, signed with a Developer ID, and holds no path of the build machine.
+- Linux, Windows and Intel Macs get the Node.js bundle again.
+
 ## 1.0.1
 
 - **Lock ownership & input hardening (Clack audit follow-up)**: `ut_unlock` now verifies owner PID before unlinking `.lock`, relative `--cwd` paths are canonicalized to match absolute namespace hashes, and JSON `append` strictly validates all-or-nothing non-empty string items.

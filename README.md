@@ -30,23 +30,25 @@ Windows (PowerShell 5.1 or 7):
 irm https://github.com/michael-berardi/ultraplan/releases/latest/download/install.ps1 | iex
 ```
 
-The installers download the release archive and check its SHA-256. They
-use an existing Node.js 22.19+ or download Node into the tool's folder.
+The installers check every download's SHA-256. On a Mac with Apple silicon you get
+the native binary, which needs no Node.js. Elsewhere they use an existing
+Node.js 22.19+ or download Node into the tool's folder.
 To inspect before running, download the script and read it first.
 
 With Node.js 22.19+ already installed, you can instead use npm:
 
 ```sh
-npm install --global github:michael-berardi/ultraplan#v1.0.1
+npm install --global github:michael-berardi/ultraplan#v1.0.4
 ```
 
 ### Updates
 
-On a terminal, `ut-todo` checks once a day for a newer release and says so
-after your command. `ut-todo update` installs it, verified; automatic updates
-stay off unless you run `ut-todo update --auto on`. See [docs/updates.md](docs/updates.md).
+Run the install command again. The Node.js CLI also checks once a day on a terminal
+for a newer release and says so after your command: `ut-todo update` installs it,
+verified, and automatic updates stay off unless you run `ut-todo update --auto on`
+(see [docs/updates.md](docs/updates.md)). The native binary has no `update` command.
 
-### Native Clack binary (macOS / Linux / Windows)
+### Native Clack binary
 
 Download the prebuilt Apple Silicon binary from [Releases](https://github.com/michael-berardi/ultraplan/releases/latest) (`ut-todo-darwin-arm64`), or build from source with Clack:
 

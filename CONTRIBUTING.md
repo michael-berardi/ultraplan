@@ -29,6 +29,14 @@ directly on Node.js 22.19+. Keep it that way. The store format under
 `.steak-pi/todo/` is shared with Steak Pi, so a format change needs a
 migration and a test.
 
+## Releases
+
+Run `scripts/build-release.sh` from a clean checkout on a Mac with Apple silicon,
+then `gh release create v<version> dist/release/*`. The script builds and signs
+the release files, adds `install.sh` and `SHA256SUMS`, and installs from the result as
+a test. Always upload the whole folder: the README's install command downloads
+`install.sh` from the latest release.
+
 ## Pull requests
 
 Describe what changed and why, how you tested it, and anything a reviewer
