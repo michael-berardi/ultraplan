@@ -1,6 +1,6 @@
 [package]
 name = "ut-todo"
-version = "1.0.4"
+version = "1.0.5"
 edition = "2026"
 entry = "src/main.cl"
 crate_type = "bin"

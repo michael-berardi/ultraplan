@@ -3,6 +3,11 @@
 All notable changes to UltraPlan are documented here. The project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.5 - 2026-12-22
+
+- The native `ut-todo` is rebuilt on Clack 0.5.3. The commands and their output are the same.
+- Development packages are updated (vite, cross-spawn, minimatch).
+
 ## 1.0.4 - 2026-12-21
 
 - **The install command works again**: the releases 1.0.2 and 1.0.3 were published without `install.sh`, so the command in the README answered 404. `scripts/build-release.sh` now installs from the finished release folder before it can be published.

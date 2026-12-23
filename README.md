@@ -2,7 +2,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/michael-berardi/ultraplan?style=flat-square&label=release)](https://github.com/michael-berardi/ultraplan/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
-[![Clack: 0.4.1](https://img.shields.io/badge/clack-0.4.1-2b6cb0?style=flat-square)](clack/clack.toml)
+[![Clack: 0.5.3](https://img.shields.io/badge/clack-0.5.3-2b6cb0?style=flat-square)](clack/clack.toml)
 [![Node: 22.19+](https://img.shields.io/badge/node-22.19%2B-339933?style=flat-square&logo=node.js&logoColor=white)](package.json)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-555?style=flat-square)](package.json)
 
@@ -14,7 +14,7 @@ Phased task tracking for coding agents and people reviewing their work.
 `ut-todo` keeps progress in local JSON and Markdown, outside the agent's
 context window. Tasks advance only when you record a change.
 
-The native `ut-todo` CLI is built in Clack (`clack/`) as a 161 KiB zero-dependency binary with 22 statically proved state-machine contracts — running ~29.5× faster (2.8 ms vs 82.8 ms per command) at ~34.7× lower peak memory (2.1 MiB vs 72.7 MiB RSS) than the Node.js implementation while sharing the exact same on-disk store byte-for-byte. The Node.js CLI (`bin/ut-todo`) and optional Pi UI extension (`pi/extension.ts`) remain available for Node 22.19+ environments.
+The native `ut-todo` CLI is built in Clack (`clack/`) as a zero-dependency binary with 22 statically proved state-machine contracts — running ~29.5× faster (2.8 ms vs 82.8 ms per command) at ~34.7× lower peak memory (2.1 MiB vs 72.7 MiB RSS) than the Node.js implementation while sharing the exact same on-disk store byte-for-byte. The Node.js CLI (`bin/ut-todo`) and optional Pi UI extension (`pi/extension.ts`) remain available for Node 22.19+ environments.
 
 ## Install
 
@@ -38,7 +38,7 @@ To inspect before running, download the script and read it first.
 With Node.js 22.19+ already installed, you can instead use npm:
 
 ```sh
-npm install --global github:michael-berardi/ultraplan#v1.0.4
+npm install --global github:michael-berardi/ultraplan#v1.0.5
 ```
 
 ### Updates
