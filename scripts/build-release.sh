@@ -2,7 +2,7 @@
 # Builds every file of a release into dist/release: the signed ut-todo-darwin-arm64 (the name installers before 1.1.0
 # ask for), the macOS and Linux archives, install.sh and SHA256SUMS; then installs from that folder into a throwaway
 # HOME. Upload the whole folder: scripts/build-release.sh && gh release create v<version> dist/release/*
-# Needs a running Docker for Linux. Environment: CLACK_BIN, CODESIGN_IDENTITY (default: the Developer ID Application
+# Needs Linack or a running Docker for Linux. Environment: CLACK_BIN, CODESIGN_IDENTITY (default: the Developer ID Application
 # identity in the keychain), ALLOW_UNSIGNED=1 and SKIP_LINUX=1 (a local trial build, never for a release).
 set -eu
 cd "$(dirname "$0")/.."
@@ -65,7 +65,13 @@ if ! trial "$PWD/$OUT" || ! trial "$PWD/$OUT"; then cat "$WORK/log" >&2; die "in
 cp "$OUT"/* "$WORK/bad/"; printf x >> "$WORK/bad/$ARCHIVE"
 if trial "$WORK/bad"; then die "install.sh accepted a changed archive"; fi
 if [ "${SKIP_LINUX:-}" != 1 ]; then
-  docker run --rm -v "$PWD/$OUT:/release:ro" -e ULTRAPLAN_RELEASE_BASE=file:///release alpine:3.20 sh -euc \
+  # Linack on a Mac when it is installed, else Docker. LINUX_RUNNER=docker or linack chooses.
+  RUNNER="${LINUX_RUNNER:-}"
+  if [ -z "$RUNNER" ]; then
+    RUNNER=docker
+    if [ "$(uname -s)" = Darwin ] && command -v linack >/dev/null 2>&1; then RUNNER=linack; fi
+  fi
+  "$RUNNER" run --rm -v "$PWD/$OUT:/release:ro" -e ULTRAPLAN_RELEASE_BASE=file:///release alpine:3.20 sh -euc \
     'apk add -q --no-cache curl; sh /release/install.sh >/dev/null; [ "$("$HOME/.local/bin/'"$NAME"'" --version)" = "'"$NAME $VERSION"'" ]' ||
     die "install.sh cannot install this release on Linux"
 fi
