@@ -1,10 +1,10 @@
 # UltraPlan
 
-UltraPlan keeps your coding agent's to-do list in a file you can read, so you always know what is done, what is next and what is stuck.
+Your coding agent’s plan survives context compaction. See what’s done, what’s next and what’s blocked in one readable file.
+
+**A task is done only when that is recorded. Editing files or passing tests never marks it done.**
 
 [Website](https://paretocybernetics.com/projects/ultraplan/) · [Guide](docs/guide.md) · [Releases](https://github.com/michael-berardi/ultraplan/releases) · [Changelog](CHANGELOG.md)
-
-Agents lose track during long jobs, or say they are finished when they are not. UltraPlan keeps the plan outside the conversation. A task is only done when the agent records it, and a blocked task can say why.
 
 ```text
 1. Inspect (2/2)
@@ -16,6 +16,13 @@ Agents lose track during long jobs, or say they are finished when they are not. 
 Overall: 3/4 done.
 ```
 
+## Why UltraPlan
+
+- **A record you can check.** A task is done only when the agent records it, not when it says it is finished.
+- **Blocked work says why.** A blocked task carries its reason and is never picked up again by itself.
+- **All or nothing.** A bulk change with one bad task name leaves the plan untouched.
+- **One small native program.** No Node, Python or other runtime.
+
 ## Install
 
 On macOS (Apple silicon, macOS 14 or newer) and Linux (arm64 or x86_64):
@@ -24,11 +31,11 @@ On macOS (Apple silicon, macOS 14 or newer) and Linux (arm64 or x86_64):
 curl -fsSL https://github.com/michael-berardi/ultraplan/releases/latest/download/install.sh | sh
 ```
 
-UltraPlan is one small native program and needs nothing else. There are [other ways to install and remove it](docs/guide.md#install).
+The installer checks the download's SHA-256 first. [Other ways to install and remove it](docs/guide.md#install).
 
 ## First use
 
-Try it in an empty folder, because a new plan replaces the one that is there. Make a plan and record some progress:
+Try it in an empty folder, because a new plan replaces the one that is there:
 
 ```sh
 ut-todo init 'Inspect:read code,map callers' 'Build:edit,test'
@@ -38,32 +45,33 @@ ut-todo block test --reason 'test server is down'
 ut-todo view
 ```
 
-You can shorten a task name, as with "read" above, if only one task begins that way.
+You see the checklist above. A task name can be shortened, as with "read", if only one task begins that way.
 
 ## Use it with your agent
 
-- **Claude Code:** start it with `claude --plugin-dir integrations/claude-code` from a copy of this repository.
+- **Claude Code:** put `ut-todo` on your PATH, then run `claude --plugin-dir integrations/claude-code` from a copy of this repository.
 - **Codex, Gemini CLI, OpenCode and Cursor:** add [these instructions](integrations/agents-md.md) to your project.
-- **Gauss, Steak Pi and Steak DSH:** nothing to do. Planning is built in.
+- **Gauss, Steak Pi and Steak DSH:** planning is built in.
+- **Anything else:** if it can run a shell command, it can use UltraPlan.
 
-Any other agent that can run a command can use it too.
+## What you can do
 
-## Good to know
+- Group tasks into ordered phases and add or drop tasks as the work changes.
+- Keep separate named plans when two agents work in one project.
+- Update with a verified download and roll back with one command. See [Updates](docs/updates.md).
 
+## Limits
+
+- macOS on Apple silicon and Linux; on Windows, use WSL.
 - One task is active at a time, unless you start several on purpose.
-- Editing files or passing tests never marks a task as done.
-- Each project has its own plan. Give a plan a name if two agents need separate ones.
+- UltraPlan records what the agent reports. It does not test the work itself.
 
 ## Privacy
 
-- No telemetry, accounts or model calls. Your plans stay in your project, in the folder `.steak-pi/todo`.
+- No telemetry, accounts or model calls. Plans stay in your project, in the folder `.steak-pi/todo`.
 - In a terminal it makes one anonymous update check a day. Set `UT_TODO_NO_UPDATE_CHECK=1` to turn it off.
 - [PRIVACY.md](PRIVACY.md) lists every file and how to delete it.
 
-## Development
-
-See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).
-
 ## License
 
-[MIT](LICENSE). UltraPlan is part of [Pareto Cybernetics](https://paretocybernetics.com/projects/ultraplan/).
+[MIT](LICENSE). See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md). UltraPlan is part of [Pareto Cybernetics](https://paretocybernetics.com/projects/ultraplan/).
