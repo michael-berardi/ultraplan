@@ -8,7 +8,7 @@ set -eu
 cd "$(dirname "$0")/.."
 NAME=ut-todo
 PACKAGE=clack
-IMAGE=alpine:3.20
+IMAGE="${CLACK_LINUX_IMAGE:-alpine:3.20}"
 die() { printf 'build-linux: %s\n' "$*" >&2; exit 1; }
 
 [ $# = 1 ] || die "usage: scripts/build-linux.sh <out>"
@@ -44,13 +44,16 @@ cat > "$WORK/build" <<'BUILD'
 set -eu
 own=$(uname -m)
 case "$own" in x86_64) other=aarch64 ;; *) other=x86_64 ;; esac
-apk add -q --no-cache gcc make musl-dev linux-headers bash zig "qemu-$other"
-cp -r /work/clack /work/src /root/
-make -s -C /root/clack install PREFIX=/usr/local >/tmp/clack.log 2>&1 || { tail -20 /tmp/clack.log; exit 1; }
-mkdir /opt/zig-cc; install -m 755 /work/cc /opt/zig-cc/cc
+if ! command -v clack >/dev/null 2>&1 || ! command -v zig >/dev/null 2>&1; then
+  apk add -q --no-cache gcc make musl-dev linux-headers bash zig "qemu-$other"
+  cp -r /work/clack /root/
+  make -s -C /root/clack install PREFIX=/usr/local >/tmp/clack.log 2>&1 || { tail -20 /tmp/clack.log; exit 1; }
+  mkdir -p /opt/zig-cc; install -m 755 /work/cc /opt/zig-cc/cc
+fi
+cp -r /work/src /root/
 export PATH="/opt/zig-cc:$PATH" CC=/opt/zig-cc/cc
 cd /root/src
-ZIG_CPU=$own clack test "$PACKAGE"
+CC=gcc clack test "$PACKAGE"
 for cpu in aarch64 x86_64; do
   ZIG_CPU=$cpu clack build --release --strip --target "$cpu-unknown-linux-gnu" -o "/out/$cpu" "$PACKAGE"
   if [ "$cpu" = "$own" ]; then "/out/$cpu" --version; else "qemu-$cpu" "/out/$cpu" --version; fi

@@ -461,7 +461,7 @@ fn apply_single_task_or_phase(state: &Json, op: String, task: String, phase_name
     if phase_name != "" {
         let pi = find_phase_idx(state, phase_name.clone());
         if pi < 0 { return err_res(format!("unknown phase: {}", phase_name)); }
-        let next = promote_next(mutate_phase_at(state, pi, op));
+        let next = promote_next(mutate_phase_at(&j::copy(state), pi, op));
         return ok_res(next.clone(), render(&next));
     }
     if task != "" {
@@ -473,7 +473,7 @@ fn apply_single_task_or_phase(state: &Json, op: String, task: String, phase_name
         }
         let pi = find_phase_idx(state, task.clone());
         if pi >= 0 {
-            let next = promote_next(mutate_phase_at(state, pi, op));
+            let next = promote_next(mutate_phase_at(&j::copy(state), pi, op));
             return ok_res(next.clone(), render(&next));
         }
         return err_res(format!("unknown task: {}", task));
