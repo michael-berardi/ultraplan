@@ -1,4 +1,4 @@
-pub fn version() -> String { "1.0.8" }
+pub fn version() -> String { "1.1.0" }
 pub fn obj() -> Json { std::Json::object() }
 pub fn arr() -> Json { std::Json::array() }
 pub fn strval(s: String) -> Json { std::Json::str(s) }
@@ -34,3 +34,15 @@ pub fn copy(v: &Json) -> Json {
 }
 
 pub fn parse_json(s: String) -> Json { std::json::parse(s).unwrap() }
+
+pub fn int(o: &Json, k: String) -> i64 {
+    if !o.is_object() || !o.has(k.clone()) { return 0; }
+    let v = o.get(k);
+    if v.is_int() { v.as_i64() } else { 0 }
+}
+
+pub fn truth(o: &Json, k: String) -> bool {
+    if !o.is_object() || !o.has(k.clone()) { return false; }
+    let v = o.get(k);
+    v.is_bool() && v.as_bool()
+}

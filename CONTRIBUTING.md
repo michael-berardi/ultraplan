@@ -19,23 +19,23 @@ Bug reports, focused fixes and documentation improvements are welcome.
 5. Run the checks below and make sure they pass.
 
 ```sh
-npm install
-npm run typecheck
-npm test
+(cd clack && clack verify --strict . && clack test . && clack build --release --strict .)
+sh scripts/test-cli.sh
 ```
 
-The package has no runtime dependencies (the Pi packages are optional peers) and runs its TypeScript sources
-directly on Node.js 22.19+. Keep it that way. The store format under
+UltraPlan is written in [Clack](https://github.com/michael-berardi/clack) 0.10.0
+and has no other runtime. Keep it that way. The store format under
 `.steak-pi/todo/` is shared with Steak Pi, so a format change needs a
 migration and a test.
 
 ## Releases
 
-Run `scripts/build-release.sh` from a clean checkout on a Mac with Apple silicon,
-then `gh release create v<version> dist/release/*`. The script builds and signs
-the release files, adds `install.sh` and `SHA256SUMS`, and installs from the result as
-a test. Always upload the whole folder: the README's install command downloads
-`install.sh` from the latest release.
+Run `scripts/build-release.sh` from a clean checkout on a Mac with Apple silicon
+and a running Docker (for Linux), then `gh release create v<version> dist/release/*`.
+The script builds and signs the release files, adds `install.sh` and
+`SHA256SUMS`, and installs from the result as a test. Always upload the whole
+folder: the README's install command downloads `install.sh` from the latest
+release.
 
 ## Pull requests
 

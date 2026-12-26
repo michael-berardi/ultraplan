@@ -249,8 +249,10 @@ pub fn persist_state(dir: String, state: &Json, output: String) -> bool {
 }
 
 #[test]
-fn store_namespace_matches_node_sha256() {
+fn store_namespace_is_the_sha256_of_the_json_pair() {
     let h = namespace_hash("/tmp/demo", "ut-todo");
+    // The store name shared with Steak Pi: sha256 of ["/tmp/demo","ut-todo"].
+    assert_eq!(h, std::crypto::sha256::str("[\"/tmp/demo\",\"ut-todo\"]"));
     assert_eq!(h.len(), 64);
     assert!(is_uuid("123e4567-e89b-12d3-a456-426614174000"));
     assert!(!is_uuid("not-a-uuid"));

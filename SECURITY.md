@@ -24,8 +24,8 @@ The CLI stores plain JSON and Markdown under the project's `.steak-pi/todo/`
 directory. In interactive use it also makes one anonymous HTTPS request per
 day to this repository's public release record, and `ut-todo update` installs a
 newer release; see [docs/updates.md](docs/updates.md). Automatic session
-detection reads local agent transcripts. Release installers download archives
-and checksums, and may download Node.js.
+detection reads local agent transcripts. The release installer downloads an archive
+and its checksum.
 Relevant reports include unintended writes outside the store or cache, unsafe
 handling of a crafted store file or release archive, a release check that
 sends identifying data, and command-line parsing that could execute input.

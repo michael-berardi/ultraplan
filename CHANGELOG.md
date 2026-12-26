@@ -3,6 +3,13 @@
 All notable changes to UltraPlan are documented here. The project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.1.0 - 2026-12-26
+
+- UltraPlan is now only the native Clack program. The Node.js CLI, the npm package, the Pi extension and the Windows PowerShell installer are removed. On Windows use WSL.
+- Linux (arm64, x86_64) gets a native static build; macOS needs Apple silicon.
+- `ut-todo update` (with `--check`, `--skip`, `--auto`, `--rollback`) and the daily release notice are built into the native program.
+- Running the install command over an older Node.js install replaces it and removes its downloaded Node.js.
+
 ## 1.0.8 - 2026-12-25
 
 - The native `ut-todo` is rebuilt on Clack 0.10.0. The commands and their output are the same.

@@ -1,5 +1,5 @@
 // UltraPlan core — pure, contract-verified phased task state machine (zero I/O).
-// Exact Steak Pi / UltraPlan semantics (byte-for-byte parity with src/core.ts).
+// Exact Steak Pi / UltraPlan semantics.
 
 /// Map canonical status string to bounded state code: 0=pending, 1=in_progress, 2=done, 3=blocked.
 pub fn status_code(s: String) -> i64
@@ -68,7 +68,7 @@ fn err_res(msg: String) -> Json {
     r
 }
 
-/// Pure render matching src/core.ts byte-for-byte.
+/// Pure render..
 pub fn render(state: &Json) -> String {
     let phases = j::field(state, "phases");
     let mut total_all: i64 = 0;
@@ -596,7 +596,7 @@ pub fn apply_op(state: &Json, op_obj: &Json) -> Json {
     err_res("unsupported op")
 }
 
-/// Same actionable lookup-miss hint as bin/ut-todo.
+/// Actionable lookup-miss hint.
 pub fn enrich_error(msg: String, state: &Json) -> String {
     let is_phase = msg.starts_with("unknown phase:");
     let is_task = msg.starts_with("unknown task:") || msg.starts_with("ambiguous task prefix:");
@@ -680,4 +680,60 @@ fn core_state_machine_invariants() {
     assert_eq!(next_active_count(0, 1), 1);
     assert_eq!(progress_pct(1, 3), 33);
     assert_eq!(progress_pct(3, 3), 100);
+}
+
+fn run_op(state: &Json, op: String) -> Json { apply_op(state, &j::parse_json(op)) }
+
+fn plan() -> Json {
+    j::field(&run_op(&j::parse_json("{\"phases\":[]}"), "{\"op\":\"init\",\"list\":[{\"phase\":\"Setup\",\"items\":[\"install deps\",\"write config\"]},{\"phase\":\"Build\",\"items\":[\"implement core\",\"add tests\"]}]}"), "state")
+}
+
+fn after(state: &Json, op: String) -> Json {
+    let r = run_op(state, op);
+    assert!(r.get("ok").as_bool());
+    j::field(&r, "state")
+}
+
+fn refused(state: &Json, op: String, why: String) {
+    let before = j::dump(state);
+    let r = run_op(state, op);
+    assert!(!r.get("ok").as_bool());
+    assert_eq!(j::text(&r, "error"), why);
+    assert_eq!(j::dump(state), before);
+}
+
+#[test]
+fn bulk_transitions_are_ordered_and_atomic() {
+    let s = plan();
+    let started = render(&after(&s, "{\"op\":\"start\",\"items\":[\"write config\",\"add tests\"]}"));
+    assert!(started.contains("[ ] install deps"));
+    assert!(started.contains("[>] write config"));
+    assert!(started.contains("[>] add tests"));
+    let done = render(&after(&s, "{\"op\":\"done\",\"items\":[\"install deps\",\"write config\"]}"));
+    assert!(done.contains("[>] implement core"));
+    assert!(done.contains("Overall: 2/4 done."));
+    refused(&s, "{\"op\":\"done\",\"items\":[\"install deps\",\"nope\"]}", "unknown task: nope");
+    refused(&s, "{\"op\":\"done\",\"items\":[\"install deps\",\"i\"]}", "ambiguous task prefix: i");
+    refused(&s, "{\"op\":\"done\",\"items\":[\"Build\"]}", "unknown task: Build");
+    refused(&s, "{\"op\":\"done\",\"items\":[\"install deps\"],\"task\":\"write config\"}", "done cannot combine items with task or phase");
+    refused(&s, "{\"op\":\"done\",\"task\":\"install deps\",\"phase\":\"Setup\"}", "done cannot combine task and phase");
+    let blocked = after(&s, "{\"op\":\"block\",\"items\":[\"implement core\",\"add tests\"],\"reason\":\"external\"}");
+    assert!(render(&blocked).contains("[!] add tests — external"));
+    let unblocked = render(&after(&blocked, "{\"op\":\"unblock\",\"items\":[\"implement core\",\"add tests\"]}"));
+    assert!(!unblocked.contains("external"));
+    let dropped = render(&after(&s, "{\"op\":\"drop\",\"items\":[\"install deps\",\"add tests\"]}"));
+    assert!(dropped.contains("[>] write config"));
+    assert!(!dropped.contains("install deps"));
+}
+
+#[test]
+fn phase_and_single_operations() {
+    let s = plan();
+    assert!(render(&after(&s, "{\"op\":\"done\",\"phase\":\"Build\"}")).contains("2. Build (2/2)"));
+    assert!(render(&after(&s, "{\"op\":\"done\",\"task\":\"install deps\",\"items\":[]}")).contains("[x] install deps"));
+    assert!(render(&after(&s, "{\"op\":\"append\",\"phase\":\"Build\",\"items\":[\"review diff\"]}")).contains("[ ] review diff"));
+    let moved = render(&after(&s, "{\"op\":\"start\",\"task\":\"add tests\"}"));
+    assert!(moved.contains("[>] add tests") && moved.contains("[ ] install deps"));
+    refused(&s, "{\"op\":\"init\",\"list\":[]}", "init requires a non-empty list of phases");
+    assert!(render(&j::parse_json("{\"phases\":[]}")).contains("Todo list is empty."));
 }

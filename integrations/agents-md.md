@@ -2,8 +2,7 @@
 
 Copy this section into your project's `AGENTS.md` (Codex, Gemini CLI, OpenCode,
 Cursor, and any other agent that reads `AGENTS.md`). It assumes `ut-todo` is on
-PATH (`npm install -g ultraplan` once published, or an alias to
-`node <path-to-package>/bin/ut-todo` today — see the package README).
+PATH (see the [README](../README.md#install)).
 
 ```markdown
 ## Task tracking (ut-todo)

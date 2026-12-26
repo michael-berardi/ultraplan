@@ -99,3 +99,12 @@ void ut_unlock(ClackString path) {
     }
     if (p != buf) free(p);
 }
+
+// The update notice and its questions are for a person at a terminal only.
+int32_t ut_at_terminal(void) {
+    return isatty(1) && isatty(2);
+}
+
+int32_t ut_stdin_terminal(void) {
+    return isatty(0) && isatty(2);
+}

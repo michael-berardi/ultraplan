@@ -1,13 +1,14 @@
 // ut-todo — native Clack CLI for UltraPlan durable phased task progress.
-// Zero Node.js dependency, formally contract-verified state machine, byte-for-byte
+// Formally contract-verified state machine, byte-for-byte
 // compatible with UltraPlan's .steak-pi/todo/<sha256>/{todo.json, TODO.md} store.
 
 mod j;
 mod core;
 mod store;
+mod update;
 
 fn usage() -> String {
-    "ut-todo — durable phased task progress for any agent with a shell.\n\n  ut-todo init 'Phase:item one,item two' 'Phase:task'\n  ut-todo start|done|drop|block|unblock|rm TASK [TASK ...] [--reason TEXT]\n  ut-todo append PHASE TASK [TASK ...]\n  ut-todo view\n  ut-todo json '{\"op\":\"view\"}'          # any native tool op, verbatim\n  ut-todo --session NAME ...            # separate list for a named session\n  ut-todo --cwd DIR ...                 # target project directory\n  ut-todo --version                     # print the installed version (also: ut-todo version)\n\nOne store per project directory, shared with Steak Pi's native todo tool:\n<cwd>/.steak-pi/todo/<hash>/{todo.json,TODO.md}."
+    "ut-todo — durable phased task progress for any agent with a shell.\n\n  ut-todo init 'Phase:item one,item two' 'Phase:task'\n  ut-todo start|done|drop|block|unblock|rm TASK [TASK ...] [--reason TEXT]\n  ut-todo append PHASE TASK [TASK ...]\n  ut-todo view\n  ut-todo json '{\"op\":\"view\"}'          # any native tool op, verbatim\n  ut-todo --session NAME ...            # separate list for a named session\n  ut-todo --cwd DIR ...                 # target project directory\n  ut-todo update [--check|--skip]       # newer release; see ut-todo update --help\n  ut-todo --version                     # print the installed version (also: ut-todo version)\n\nOne store per project directory, shared with Steak Pi's native todo tool:\n<cwd>/.steak-pi/todo/<hash>/{todo.json,TODO.md}."
 }
 
 fn fail(msg: String, code: i32) {
@@ -165,6 +166,14 @@ fn parse_cli(argv: Vec<String>) -> Json {
 fn main() {
     store::init_umask();
     let argv = std::env::args();
+    if argv.len() > 1 && argv[1] == "update" {
+        let mut rest: Vec<String> = Vec::new();
+        let mut i: usize = 2;
+        while i < argv.len() { rest.push(argv[i].clone()); i = i + 1; }
+        std::process::exit(update::run(rest));
+    }
+    // json ops stay quiet: their output is read by programs.
+    let quiet = argv.len() > 1 && argv[1] == "json";
     let cli = parse_cli(argv);
     let op = j::field(&cli, "op");
     let resolved = store::resolve_store_dir(j::text(&cli, "session"), j::text(&cli, "cwd"));
@@ -186,6 +195,7 @@ fn main() {
         let rendered = core::render(&state);
         store::release_lock(lock.clone());
         println!("{}", rendered);
+        update::after_command(dir, quiet);
         return;
     }
     let res = core::apply_op(&state, &op);
@@ -196,10 +206,11 @@ fn main() {
     }
     let next_state = j::field(&res, "state");
     let output = j::text(&res, "output");
-    if !store::persist_state(dir, &next_state, output.clone()) {
+    if !store::persist_state(dir.clone(), &next_state, output.clone()) {
         store::release_lock(lock.clone());
         fail("failed to persist todo state", 1);
     }
     store::release_lock(lock.clone());
     println!("{}", output);
+    update::after_command(dir, quiet);
 }

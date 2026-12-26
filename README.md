@@ -18,19 +18,13 @@ Overall: 3/4 done.
 
 ## Install
 
-On macOS and Linux:
+On macOS (Apple silicon, macOS 14 or newer) and Linux (arm64 or x86_64):
 
 ```sh
 curl -fsSL https://github.com/michael-berardi/ultraplan/releases/latest/download/install.sh | sh
 ```
 
-On Windows, in PowerShell:
-
-```powershell
-irm https://github.com/michael-berardi/ultraplan/releases/latest/download/install.ps1 | iex
-```
-
-A Mac with Apple silicon needs macOS 14 or newer and nothing else. Other computers need Node.js 22.19 or newer, and the installer can usually add it. There are [other ways to install and remove it](docs/guide.md#install).
+UltraPlan is one small native program and needs nothing else. There are [other ways to install and remove it](docs/guide.md#install).
 
 ## First use
 
@@ -50,7 +44,6 @@ You can shorten a task name, as with "read" above, if only one task begins that 
 
 - **Claude Code:** start it with `claude --plugin-dir integrations/claude-code` from a copy of this repository.
 - **Codex, Gemini CLI, OpenCode and Cursor:** add [these instructions](integrations/agents-md.md) to your project.
-- **Pi:** use [the extension](pi/extension.ts), which also shows the plan on screen.
 - **Gauss, Steak Pi and Steak DSH:** nothing to do. Planning is built in.
 
 Any other agent that can run a command can use it too.
@@ -64,8 +57,7 @@ Any other agent that can run a command can use it too.
 ## Privacy
 
 - No telemetry, accounts or model calls. Your plans stay in your project, in the folder `.steak-pi/todo`.
-- On Apple silicon it never goes online; run the install line again to update.
-- The Node.js version makes one anonymous update check a day in a terminal. Set `UT_TODO_NO_UPDATE_CHECK=1` to turn it off.
+- In a terminal it makes one anonymous update check a day. Set `UT_TODO_NO_UPDATE_CHECK=1` to turn it off.
 - [PRIVACY.md](PRIVACY.md) lists every file and how to delete it.
 
 ## Development
