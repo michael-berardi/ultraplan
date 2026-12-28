@@ -25,7 +25,7 @@ Overall: 3/4 done.
 
 ## Install
 
-On macOS (Apple silicon, macOS 14 or newer) and Linux (arm64 or x86_64):
+On macOS (Apple Silicon, macOS 14 or newer) and Linux (arm64 or x86_64):
 
 ```sh
 curl -fsSL https://github.com/michael-berardi/ultraplan/releases/latest/download/install.sh | sh
@@ -62,7 +62,7 @@ You see the checklist above. A task name can be shortened, as with "read", if on
 
 ## Limits
 
-- macOS on Apple silicon and Linux; on Windows, use WSL.
+- macOS (Apple Silicon) and Linux; on Windows, use WSL.
 - One task is active at a time, unless you start several on purpose.
 - UltraPlan records what the agent reports. It does not test the work itself.
 

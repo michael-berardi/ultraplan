@@ -4,7 +4,7 @@ The details behind the [README](../README.md).
 
 ## Install
 
-macOS (Apple silicon) and Linux (arm64, x86_64):
+macOS (Apple Silicon) and Linux (arm64, x86_64):
 
 ```sh
 curl -fsSL https://github.com/michael-berardi/ultraplan/releases/latest/download/install.sh | sh

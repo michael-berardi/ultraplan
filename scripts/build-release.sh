@@ -1,7 +1,8 @@
 #!/bin/sh
-# Builds every file of a release into dist/release: the signed ut-todo-darwin-arm64 (the name installers before 1.1.0
-# ask for), the macOS and Linux archives, install.sh and SHA256SUMS; then installs from that folder into a throwaway
-# HOME. Upload the whole folder: scripts/build-release.sh && gh release create v<version> dist/release/*
+# Builds every file of a release into dist/release: the signed macOS (Apple Silicon) archive
+# (ut-todo-<version>-macos-arm64.tar.gz), the Linux archives (arm64, x86_64), a legacy compatibility binary
+# (ut-todo-darwin-arm64, kept strictly for pre-1.1.0 installers), install.sh and SHA256SUMS; then installs from that
+# folder into a throwaway HOME. Upload the whole folder: scripts/build-release.sh && gh release create v<version> dist/release/*
 # Needs Linack or a running Docker for Linux. Environment: CLACK_BIN, CODESIGN_IDENTITY (default: the Developer ID Application
 # identity in the keychain), ALLOW_UNSIGNED=1 and SKIP_LINUX=1 (a local trial build, never for a release).
 set -eu
@@ -12,7 +13,7 @@ OUT=dist/release
 die() { printf 'build-release: %s\n' "$*" >&2; exit 1; }
 
 [ -z "$(git status --porcelain --untracked-files=no)" ] || die "the working tree has changes; build from a clean checkout"
-[ "$(uname -s) $(uname -m)" = "Darwin arm64" ] || die "releases are built on a Mac with Apple silicon"
+[ "$(uname -s) $(uname -m)" = "Darwin arm64" ] || die "releases are built on macOS (Apple Silicon)"
 CLACK="${CLACK_BIN:-$(command -v clack)}" || die "needs clack (or set CLACK_BIN)"
 VERSION=$(sed -n 's/^version = "\([0-9.]*\)".*/\1/p' "$PACKAGE/clack.toml" | head -n 1)
 [ -n "$VERSION" ] || die "cannot read the version from $PACKAGE/clack.toml"
@@ -39,6 +40,7 @@ got=$("$BIN" --version)
 if strings -a "$BIN" | grep -qF "$HOME"; then die "the binary contains the path $HOME"; fi
 sh scripts/test-cli.sh "$BIN"
 
+# Legacy compatibility binary kept for pre-1.1.0 installers; 1.1.0+ uses the macos-arm64 archive.
 cp "$BIN" "$OUT/$NAME-darwin-arm64"
 ARCHIVE="$NAME-$VERSION-macos-arm64.tar.gz"
 COPYFILE_DISABLE=1 tar --no-xattrs -czf "$OUT/$ARCHIVE" -C "$WORK/stage" "$NAME"

@@ -30,7 +30,7 @@ migration and a test.
 
 ## Releases
 
-Run `scripts/build-release.sh` from a clean checkout on a Mac with Apple silicon
+Run `scripts/build-release.sh` from a clean checkout on macOS (Apple Silicon)
 and a running Docker (for Linux), then `gh release create v<version> dist/release/*`.
 The script builds and signs the release files, adds `install.sh` and
 `SHA256SUMS`, and installs from the result as a test. Always upload the whole

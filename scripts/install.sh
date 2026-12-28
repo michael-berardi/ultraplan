@@ -1,6 +1,6 @@
 #!/bin/sh
 # UltraPlan installer:  curl -fsSL https://github.com/michael-berardi/ultraplan/releases/latest/download/install.sh | sh
-# Installs the native `ut-todo` program for macOS (Apple silicon) or Linux (arm64, x86_64). The release archive is
+# Installs the native `ut-todo` program for macOS (Apple Silicon) or Linux (arm64, x86_64). The release archive is
 # checked against SHA256SUMS before anything is installed. Re-running upgrades in place. No sudo, no profile edits.
 # Environment: ULTRAPLAN_HOME (default ~/.ultraplan), ULTRAPLAN_BIN_DIR (default ~/.local/bin),
 # ULTRAPLAN_VERSION (default: latest, 1.1.0 or newer), ULTRAPLAN_RELEASE_BASE (download base override, used by tests).
@@ -47,7 +47,7 @@ expect() {
 
 case "$(uname -s)" in Darwin) os=macos ;; Linux) os=linux ;; *) die "unsupported system $(uname -s); nothing was installed" ;; esac
 arch=$(uname -m)
-# A shell under Rosetta reports x86_64 on Apple silicon.
+# A shell under Rosetta reports x86_64 on Apple Silicon.
 if [ "$os" = macos ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = 1 ]; then arch=arm64; fi
 case "$arch" in x86_64|amd64) arch=x86_64 ;; arm64|aarch64) arch=arm64 ;; *) die "unsupported CPU $arch; nothing was installed" ;; esac
 

@@ -43,9 +43,13 @@ the current version keeps working and the cause is written to `update.log`.
 
 `ut-todo update` downloads the release's `SHA256SUMS` and `install.sh`, refuses
 to go on if the installer's SHA-256 does not match, then runs it. The installer
-checks the archive's SHA-256 before it changes anything, switches the `ut-todo`
-wrapper to the new release and keeps the replaced one for rollback. A copy you
-built yourself is never overwritten: update the checkout and build it again.
+fetches the platform archive (`ut-todo-<version>-macos-arm64.tar.gz` on macOS
+(Apple Silicon), or `ut-todo-<version>-linux-<arch>.tar.gz` on Linux), checks
+its SHA-256 before changing anything, switches the `ut-todo` wrapper to the new
+release and keeps the replaced one for rollback. Releases also include a legacy
+`ut-todo-darwin-arm64` binary solely for backward compatibility with pre-1.1.0
+installers. A copy you built yourself is never overwritten: update the checkout
+and build it again.
 
 `ut-todo update --rollback` puts the previous release back and skips the newer
 one. The rollback copy is deleted once the new version has completed a plan
