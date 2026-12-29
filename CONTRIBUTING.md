@@ -23,7 +23,7 @@ Bug reports, focused fixes and documentation improvements are welcome.
 sh scripts/test-cli.sh
 ```
 
-UltraPlan is written in [Clack](https://github.com/michael-berardi/clack) 0.10.11
+UltraPlan is written in [Clack](https://github.com/michael-berardi/clack) 0.10.12
 and has no other runtime. Keep it that way. The store format under
 `.steak-pi/todo/` is shared with Steak Pi, so a format change needs a
 migration and a test.

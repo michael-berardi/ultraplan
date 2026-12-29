@@ -22,7 +22,7 @@ says when a newer release exists; automatic updates stay off unless you run
 
 ### From source
 
-With [Clack](https://github.com/michael-berardi/clack) 0.10.11:
+With [Clack](https://github.com/michael-berardi/clack) 0.10.12:
 
 ```sh
 git clone https://github.com/michael-berardi/ultraplan.git
