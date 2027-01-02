@@ -3,6 +3,10 @@
 All notable changes to UltraPlan are documented here. The project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.1.5 - 2027-01-02
+
+- The native `ut-todo` is rebuilt and verified on Clack 0.12.0. The commands and their output are the same.
+
 ## 1.1.4 - 2026-12-29
 
 - The native `ut-todo` is rebuilt and verified on Clack 0.10.12. The commands and their output are the same.
